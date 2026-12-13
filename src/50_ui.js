@@ -119,7 +119,7 @@ function uiInit() {
       t.ly = y;
       return;
     }
-    if (t && (t.type == 'stick' || t.type == 'look')) {
+    if (t && (t.type == 'stick' || t.type == 'look') && !(FOOTON && t.type == 'stick')) {
       UI.lookDX = (UI.lookDX || 0) + x - t.lx;
       UI.lookDY = (UI.lookDY || 0) + y - t.ly;
       t.lx = x;

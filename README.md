@@ -1,7 +1,8 @@
 # GTA-style game
 
-An open city sandbox built on the Racer driving and physics. Get out of the car, walk, carjack traffic, punch pedestrians for cash and run from the cops.
+An open city sandbox built on the Racer driving and physics. Walk the city, carjack traffic, fight, and run from the cops.
 
 - Play: `index.html` forwards to `Racer_Prototype.html` (one self-contained page; big files load from `assets/`).
-- Build: `npm install` once, then `python3 build.py`. Tests: `node tests/rgta.js` (and the other `tests/*.js`).
-- On-foot code: `src/97_gta.js`. Keys: X enter/exit car, V punch, W/S walk, A/D turn, Shift run, Space jump. Touch buttons are on screen.
+- Build: `npm install` once, then `python3 build.py`. Tests: `node tests/rgta.js` plus the other `tests/*.js`.
+- People: `src/97_char.js` (jointed human model, animation, one-draw-call batching). On foot: `src/98_foot.js` (movement, camera, controls, pedestrians, carjack, help screen).
+- Controls: touch has a walk stick on the left, swipe to look on the right, and buttons for jump, sprint, crouch, punch and enter/exit. Keyboard: W A S D, Shift sprint, Space jump, C crouch, X enter or exit car, V punch, mouse to look. Keys can be changed in Pause, then HELP.
