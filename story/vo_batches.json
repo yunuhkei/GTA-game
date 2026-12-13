@@ -1,0 +1,919 @@
+[
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c1_prologue_l_01",
+    "text": "Gooood morning, county. KZRO 88.8, the frequency the cops can't find."
+   },
+   {
+    "id": "c1_prologue_l_02",
+    "text": "Scanner says a fresh face just rolled up the coast highway in a... hold up. A Warden?"
+   },
+   {
+    "id": "c1_prologue_l_03",
+    "text": "Somebody check on this person."
+   },
+   {
+    "id": "c1_prologue_l_17",
+    "text": "Here's how it works, Nobody. Every win, I play you on the air."
+   },
+   {
+    "id": "c1_prologue_l_18",
+    "text": "Every loss? I play you on the air louder. Let's ride."
+   },
+   {
+    "id": "c1_fennec_drive_01",
+    "text": "The coast belongs to the Surfboard Mafia. Deacon's crew."
+   },
+   {
+    "id": "c1_fennec_drive_02",
+    "text": "Their little brothers, the Fennec boys, race the 1 every morning. Start there."
+   },
+   {
+    "id": "c1_fennec_drive_03",
+    "text": "Oh, and Jules signed up too. That Kestrel's held together with zip ties. But Jules can drive."
+   },
+   {
+    "id": "c1_fennec_pre_02",
+    "text": "You heard 'em, county. Fennec boys, Jules, and... the Warden. Lights out in three."
+   },
+   {
+    "id": "c1_fennec_lose_01",
+    "text": "Ooh. That one's going on the air all week. Run it back, Nobody."
+   },
+   {
+    "id": "c1_fennec_ws_03",
+    "text": "First W on the board! In a Warden, county. Write that down."
+   },
+   {
+    "id": "c1_open_l_01",
+    "text": "Okay, Nobody. The county's yours now. Story jobs show up gold on your map."
+   }
+  ],
+  "id": "B01",
+  "text": "Gooood morning, county. KZRO 88.8, the frequency the cops can't find. [pause] Scanner says a fresh face just rolled up the coast highway in a... hold up. A Warden? [pause] Somebody check on this person. [pause] Here's how it works, Nobody. Every win, I play you on the air. [pause] Every loss? I play you on the air louder. Let's ride. [pause] The coast belongs to the Surfboard Mafia. Deacon's crew. [pause] Their little brothers, the Fennec boys, race the 1 every morning. Start there. [pause] Oh, and Jules signed up too. That Kestrel's held together with zip ties. But Jules can drive. [pause] You heard 'em, county. Fennec boys, Jules, and... the Warden. Lights out in three. [pause] Ooh. That one's going on the air all week. Run it back, Nobody. [pause] First W on the board! In a Warden, county. Write that down. [pause] Okay, Nobody. The county's yours now. Story jobs show up gold on your map.",
+  "chars": 903,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c1_open_l_02",
+    "text": "Everything else out there? Races, time trials, cops. Go get paid."
+   },
+   {
+    "id": "c1_test_drive_02",
+    "text": "Live on the air, it's Deacon! Runs the Surfboard Mafia. Talks like a tide chart."
+   },
+   {
+    "id": "c1_test_win_02",
+    "text": "Uh oh. Hold on. Scanner's lighting up. Coast cops clocked that run, Nobody."
+   },
+   {
+    "id": "c1_heat_pre_01",
+    "text": "You got heat! Two stars and climbing."
+   },
+   {
+    "id": "c1_heat_pre_02",
+    "text": "Lose 'em before Deacon sees you sweat. Break line of sight. They go where they last saw you."
+   },
+   {
+    "id": "c1_heat_win_01",
+    "text": "Clean getaway! The scanner's crying. I love it."
+   },
+   {
+    "id": "c1_heat_lose_01",
+    "text": "Busted. In a Warden. That's a new low for this county. Try again."
+   },
+   {
+    "id": "c1_deacon_pre_02",
+    "text": "Main event, county! Deacon versus Nobody. Winner runs the coast!"
+   },
+   {
+    "id": "c1_deacon_ws_05",
+    "text": "THE MAFIA IS SINKING! Nobody takes the coast!"
+   },
+   {
+    "id": "c2_intro_l_01",
+    "text": "KZRO 88.8, still on the air, still illegal. Big news, county: the coast has a new owner."
+   },
+   {
+    "id": "c2_intro_l_02",
+    "text": "Nobody. In Deacon's Surge. I'm framing the scanner log."
+   },
+   {
+    "id": "c2_intro_l_05",
+    "text": "And word is somebody else wants a piece of you. Somebody in a Kestrel held together with zip ties."
+   }
+  ],
+  "id": "B02",
+  "text": "Everything else out there? Races, time trials, cops. Go get paid. [pause] Live on the air, it's Deacon! Runs the Surfboard Mafia. Talks like a tide chart. [pause] Uh oh. Hold on. Scanner's lighting up. Coast cops clocked that run, Nobody. [pause] You got heat! Two stars and climbing. [pause] Lose 'em before Deacon sees you sweat. Break line of sight. They go where they last saw you. [pause] Clean getaway! The scanner's crying. I love it. [pause] Busted. In a Warden. That's a new low for this county. Try again. [pause] Main event, county! Deacon versus Nobody. Winner runs the coast! [pause] THE MAFIA IS SINKING! Nobody takes the coast! [pause] KZRO 88.8, still on the air, still illegal. Big news, county: the coast has a new owner. [pause] Nobody. In Deacon's Surge. I'm framing the scanner log. [pause] And word is somebody else wants a piece of you. Somebody in a Kestrel held together with zip ties.",
+  "chars": 910,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c2_kings_drive_01",
+    "text": "The Kings race the Valley loop every night. Three of 'em, one of you."
+   },
+   {
+    "id": "c2_kings_drive_02",
+    "text": "Pro tip from a man who's never driven: don't hit the strip mall."
+   },
+   {
+    "id": "c2_kings_pre_02",
+    "text": "Lights out, county!"
+   },
+   {
+    "id": "c2_kings_win_01",
+    "text": "The Kings just got dethroned! Somebody tell Ray."
+   },
+   {
+    "id": "c2_mulholland_win_02",
+    "text": "Ray said something nice! Mark the date!"
+   },
+   {
+    "id": "c2_jules_drive_01",
+    "text": "Message coming in. It's... Jules. Reading it on air, because I have no shame."
+   },
+   {
+    "id": "c2_jules_pre_03",
+    "text": "One on one, county. The tourist and the zip-tie Kestrel. Go!"
+   },
+   {
+    "id": "c2_jules_ws_04",
+    "text": "Oof. The tourist beats the local. That's gonna sting for a while."
+   },
+   {
+    "id": "c2_heat_pre_01",
+    "text": "Uh oh. Three stars, Nobody. Valley PD does NOT like the Kings losing."
+   },
+   {
+    "id": "c2_heat_pre_02",
+    "text": "Remember: they go where they last saw you. Get out of the circle."
+   },
+   {
+    "id": "c2_heat_win_01",
+    "text": "Gone! The scanner's just crying now."
+   },
+   {
+    "id": "c2_heat_lose_01",
+    "text": "Busted in the Valley. The Kings are gonna put that on a T-shirt."
+   },
+   {
+    "id": "c2_ray_pre_02",
+    "text": "Main event! Ray and the Kings versus Nobody. Winner takes the Valley!"
+   },
+   {
+    "id": "c2_ray_ws_02",
+    "text": "TWO crews down, county! The coast AND the Valley!"
+   }
+  ],
+  "id": "B03",
+  "text": "The Kings race the Valley loop every night. Three of 'em, one of you. [pause] Pro tip from a man who's never driven: don't hit the strip mall. [pause] Lights out, county! [pause] The Kings just got dethroned! Somebody tell Ray. [pause] Ray said something nice! Mark the date! [pause] Message coming in. It's... Jules. Reading it on air, because I have no shame. [pause] One on one, county. The tourist and the zip-tie Kestrel. Go! [pause] Oof. The tourist beats the local. That's gonna sting for a while. [pause] Uh oh. Three stars, Nobody. Valley PD does NOT like the Kings losing. [pause] Remember: they go where they last saw you. Get out of the circle. [pause] Gone! The scanner's just crying now. [pause] Busted in the Valley. The Kings are gonna put that on a T-shirt. [pause] Main event! Ray and the Kings versus Nobody. Winner takes the Valley! [pause] TWO crews down, county! The coast AND the Valley!",
+  "chars": 910,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c3_intro_l_01",
+    "text": "KZRO 88.8, coming to you from a tower I definitely don't own. Mountain report, county."
+   },
+   {
+    "id": "c3_intro_l_02",
+    "text": "Up north it's the Ridge Runners. Hairpins, cliffs, and their boss: Crane."
+   },
+   {
+    "id": "c3_pass_drive_01",
+    "text": "Ridge Runners won't race a flatlander. Prove you can climb first."
+   },
+   {
+    "id": "c3_pass_win_01",
+    "text": "Hold up, the Ridge Runners just called in. They want a race. Ooh."
+   },
+   {
+    "id": "c3_pass_lose_01",
+    "text": "The mountain wins this round. It's undefeated, honestly."
+   },
+   {
+    "id": "c3_ridge_pre_02",
+    "text": "Up the pass, county! Go!"
+   },
+   {
+    "id": "c3_ridge_win_01",
+    "text": "Flatlander beats the Runners on their own road!"
+   },
+   {
+    "id": "c3_ridge_win_02",
+    "text": "Wait. Somebody else just entered Crane's mountain event. Uninvited. In a Kestrel."
+   },
+   {
+    "id": "c3_jules_pre_02",
+    "text": "This is NOT a race anymore, county. Wreck or be wrecked!"
+   },
+   {
+    "id": "c3_jules_lose_01",
+    "text": "Wrecked on the mountain. Jules is laughing on every channel. Run it back."
+   },
+   {
+    "id": "c3_jules_ws_03",
+    "text": "Crane spoke! Crane SPOKE! Thirty years, county. That's the third sentence ever."
+   },
+   {
+    "id": "c3_heat_pre_01",
+    "text": "All that wreckage brought the Highway Patrol up the hill. Three stars!"
+   },
+   {
+    "id": "c3_heat_win_01",
+    "text": "Lost 'em in the pines! Crane wants to see you. Northern Highway."
+   }
+  ],
+  "id": "B04",
+  "text": "KZRO 88.8, coming to you from a tower I definitely don't own. Mountain report, county. [pause] Up north it's the Ridge Runners. Hairpins, cliffs, and their boss: Crane. [pause] Ridge Runners won't race a flatlander. Prove you can climb first. [pause] Hold up, the Ridge Runners just called in. They want a race. Ooh. [pause] The mountain wins this round. It's undefeated, honestly. [pause] Up the pass, county! Go! [pause] Flatlander beats the Runners on their own road! [pause] Wait. Somebody else just entered Crane's mountain event. Uninvited. In a Kestrel. [pause] This is NOT a race anymore, county. Wreck or be wrecked! [pause] Wrecked on the mountain. Jules is laughing on every channel. Run it back. [pause] Crane spoke! Crane SPOKE! Thirty years, county. That's the third sentence ever. [pause] All that wreckage brought the Highway Patrol up the hill. Three stars! [pause] Lost 'em in the pines! Crane wants to see you. Northern Highway.",
+  "chars": 947,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c3_heat_lose_01",
+    "text": "Busted on a mountain. At least the view was nice."
+   },
+   {
+    "id": "c3_crane_pre_02",
+    "text": "That's all you get from Crane, county. Lights out!"
+   },
+   {
+    "id": "c3_crane_ws_03",
+    "text": "THREE crews, county! The coast, the Valley, the mountains! Nobody is SOMEBODY now."
+   },
+   {
+    "id": "c4_intro_l_01",
+    "text": "KZRO 88.8! It's a hundred and nine degrees and the signal's cooking. Desert report."
+   },
+   {
+    "id": "c4_intro_l_02",
+    "text": "Out here it's Saint and the Disciples. They don't race for turf. They race for blood."
+   },
+   {
+    "id": "c4_dunes_pre_02",
+    "text": "Go!"
+   },
+   {
+    "id": "c4_dunes_win_01",
+    "text": "Disciples down! Saint is NOT gonna like that."
+   },
+   {
+    "id": "c4_canyon_drive_01",
+    "text": "The canyon road. Long drops, no rails. Saint's favorite place to lose people."
+   },
+   {
+    "id": "c4_canyon_win_01",
+    "text": "Clean run! Okay, Saint just called a death race. And guess who signed up. Jules."
+   },
+   {
+    "id": "c4_canyon_lose_01",
+    "text": "The canyon says no. Try again before Saint hears."
+   },
+   {
+    "id": "c4_ambush_pre_02",
+    "text": "Death race in the desert, county. Good luck. Seriously."
+   },
+   {
+    "id": "c4_ambush_win_01",
+    "text": "You made it through! But... hold on. Jules didn't."
+   },
+   {
+    "id": "c4_ambush_lose_01",
+    "text": "The Disciples got you. Shake it off and run it back."
+   }
+  ],
+  "id": "B05",
+  "text": "Busted on a mountain. At least the view was nice. [pause] That's all you get from Crane, county. Lights out! [pause] THREE crews, county! The coast, the Valley, the mountains! Nobody is SOMEBODY now. [pause] KZRO 88.8! It's a hundred and nine degrees and the signal's cooking. Desert report. [pause] Out here it's Saint and the Disciples. They don't race for turf. They race for blood. [pause] Go! [pause] Disciples down! Saint is NOT gonna like that. [pause] The canyon road. Long drops, no rails. Saint's favorite place to lose people. [pause] Clean run! Okay, Saint just called a death race. And guess who signed up. Jules. [pause] The canyon says no. Try again before Saint hears. [pause] Death race in the desert, county. Good luck. Seriously. [pause] You made it through! But... hold on. Jules didn't. [pause] The Disciples got you. Shake it off and run it back.",
+  "chars": 868,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c4_wreck_l_01",
+    "text": "Saint's boys ran Jules off the highway outside Barstow. The Kestrel's on its roof."
+   },
+   {
+    "id": "c4_wreck_l_02",
+    "text": "Saint's crew is still out there. If you go after them now, you catch them."
+   },
+   {
+    "id": "c4_help_l_06",
+    "text": "Did I just hear that? On my frequency? Jules said THANKS?"
+   },
+   {
+    "id": "c4_nohelp_l_02",
+    "text": "Cold, Nobody. Cold. But Saint's still out there."
+   },
+   {
+    "id": "c4_saint_pre_02",
+    "text": "Main event! Saint versus Nobody! Winner takes the desert!"
+   },
+   {
+    "id": "c4_saint_ws_02",
+    "text": "FOUR CREWS, county! The coast, the Valley, the mountains, the desert!"
+   },
+   {
+    "id": "c5_intro_l_01",
+    "text": "KZRO 88.8. Final chapter, county. I can feel it in my antenna."
+   },
+   {
+    "id": "c5_intro_l_02",
+    "text": "Four crews down. One left. The House runs Las Vegas, and the House never loses."
+   },
+   {
+    "id": "c5_road_pre_02",
+    "text": "Mojave to Vegas, county! Go!"
+   },
+   {
+    "id": "c5_road_win_01",
+    "text": "You made it to Vegas! The House's runners are walking home!"
+   },
+   {
+    "id": "c5_road_lose_01",
+    "text": "The House wins this hand. Deal again."
+   },
+   {
+    "id": "c5_strip_drive_01",
+    "text": "The House wants to see what you've got before it sits down. Run the loop."
+   },
+   {
+    "id": "c5_strip_win_01",
+    "text": "The House saw that. And now the House's cops saw that too. Uh oh."
+   },
+   {
+    "id": "c5_strip_lose_01",
+    "text": "Not fast enough for Vegas. Again."
+   }
+  ],
+  "id": "B06",
+  "text": "Saint's boys ran Jules off the highway outside Barstow. The Kestrel's on its roof. [pause] Saint's crew is still out there. If you go after them now, you catch them. [pause] Did I just hear that? On my frequency? Jules said THANKS? [pause] Cold, Nobody. Cold. But Saint's still out there. [pause] Main event! Saint versus Nobody! Winner takes the desert! [pause] FOUR CREWS, county! The coast, the Valley, the mountains, the desert! [pause] KZRO 88.8. Final chapter, county. I can feel it in my antenna. [pause] Four crews down. One left. The House runs Las Vegas, and the House never loses. [pause] Mojave to Vegas, county! Go! [pause] You made it to Vegas! The House's runners are walking home! [pause] The House wins this hand. Deal again. [pause] The House wants to see what you've got before it sits down. Run the loop. [pause] The House saw that. And now the House's cops saw that too. Uh oh. [pause] Not fast enough for Vegas. Again.",
+  "chars": 940,
+  "credits": 5
+ },
+ {
+  "character": "DJ STATIC",
+  "lines": [
+   {
+    "id": "c5_heat_pre_01",
+    "text": "FOUR STARS, Nobody! The House owns the cops out here! Helicopter and everything!"
+   },
+   {
+    "id": "c5_heat_win_01",
+    "text": "You lost them! In VEGAS! The House just put its cards down. It wants to race."
+   },
+   {
+    "id": "c5_heat_lose_01",
+    "text": "Busted in Vegas. The House always wins. Prove it wrong."
+   },
+   {
+    "id": "c5_house_pre_03",
+    "text": "THE FINAL RACE, county! Nobody and Jules against the House! LIGHTS OUT!"
+   },
+   {
+    "id": "c5_house_ws_04",
+    "text": "NOBODY BEAT THE HOUSE! FIVE CREWS, COUNTY! FIVE!"
+   },
+   {
+    "id": "c5_house2_pre_02",
+    "text": "THE FINAL RACE, county! Nobody against the House! LIGHTS OUT!"
+   },
+   {
+    "id": "c5_epilogue_l_01",
+    "text": "Gooood morning, county. KZRO 88.8. Quiet morning. Nobody's racing. Nobody needs to."
+   },
+   {
+    "id": "c5_epilogue_l_09",
+    "text": "That's the story, county. Nobody came up the coast in a mailbox and took everything. Stay tuned."
+   }
+  ],
+  "id": "B07",
+  "text": "FOUR STARS, Nobody! The House owns the cops out here! Helicopter and everything! [pause] You lost them! In VEGAS! The House just put its cards down. It wants to race. [pause] Busted in Vegas. The House always wins. Prove it wrong. [pause] THE FINAL RACE, county! Nobody and Jules against the House! LIGHTS OUT! [pause] NOBODY BEAT THE HOUSE! FIVE CREWS, COUNTY! FIVE! [pause] THE FINAL RACE, county! Nobody against the House! LIGHTS OUT! [pause] Gooood morning, county. KZRO 88.8. Quiet morning. Nobody's racing. Nobody needs to. [pause] That's the story, county. Nobody came up the coast in a mailbox and took everything. Stay tuned.",
+  "chars": 634,
+  "credits": 4
+ },
+ {
+  "character": "MARGO",
+  "lines": [
+   {
+    "id": "c1_prologue_l_04",
+    "text": "That thing still runs?"
+   },
+   {
+    "id": "c1_prologue_l_06",
+    "text": "Then you're in the wrong county. Out here they don't race for pink slips. They race for turf."
+   },
+   {
+    "id": "c1_prologue_l_07",
+    "text": "Five crews. Five regions. You wanna eat, you win."
+   },
+   {
+    "id": "c1_prologue_l_10",
+    "text": "You said that last Friday."
+   },
+   {
+    "id": "c1_prologue_l_12",
+    "text": "New driver."
+   },
+   {
+    "id": "c1_prologue_l_15",
+    "text": "Don't mind Jules. Three years racing the crews. Never beat one."
+   },
+   {
+    "id": "c1_prologue_l_16",
+    "text": "Start with the Fennec boys down the 1. They drive hatchbacks. Even you can handle hatchbacks."
+   },
+   {
+    "id": "c1_fennec_ws_02",
+    "text": "Heard you beat the Fennec boys. Don't let it go to your head. They drive hatchbacks."
+   },
+   {
+    "id": "c1_open_l_03",
+    "text": "And buy yourself a real car when you can afford one, kid."
+   },
+   {
+    "id": "c1_deacon_drive_01",
+    "text": "Deacon's been racing the 1 since before you had a license. He'll lean on you in the corners."
+   },
+   {
+    "id": "c1_deacon_drive_02",
+    "text": "Lean back."
+   },
+   {
+    "id": "c1_deacon_ws_06",
+    "text": "Not bad, kid. The Valley's next. They don't drive hatchbacks."
+   },
+   {
+    "id": "c2_intro_l_03",
+    "text": "Valley's next. Strip malls, cul-de-sacs, and the Valley Kings."
+   },
+   {
+    "id": "c2_intro_l_04",
+    "text": "Their boss is Ray. Runs a Kestrel RS and a mouth twice its size."
+   }
+  ],
+  "id": "B08",
+  "text": "That thing still runs? [pause] Then you're in the wrong county. Out here they don't race for pink slips. They race for turf. [pause] Five crews. Five regions. You wanna eat, you win. [pause] You said that last Friday. [pause] New driver. [pause] Don't mind Jules. Three years racing the crews. Never beat one. [pause] Start with the Fennec boys down the 1. They drive hatchbacks. Even you can handle hatchbacks. [pause] Heard you beat the Fennec boys. Don't let it go to your head. They drive hatchbacks. [pause] And buy yourself a real car when you can afford one, kid. [pause] Deacon's been racing the 1 since before you had a license. He'll lean on you in the corners. [pause] Lean back. [pause] Not bad, kid. The Valley's next. They don't drive hatchbacks. [pause] Valley's next. Strip malls, cul-de-sacs, and the Valley Kings. [pause] Their boss is Ray. Runs a Kestrel RS and a mouth twice its size.",
+  "chars": 904,
+  "credits": 5
+ },
+ {
+  "character": "MARGO",
+  "lines": [
+   {
+    "id": "c2_jules_ws_03",
+    "text": "Leave it, kid. Jules has been losing a long time. It gets heavy."
+   },
+   {
+    "id": "c2_ray_drive_01",
+    "text": "Ray brakes late and drives wide. Let him. Take the inside."
+   },
+   {
+    "id": "c2_ray_ws_03",
+    "text": "Mountains next. That's Crane's road. Crane doesn't talk much. Crane doesn't need to."
+   },
+   {
+    "id": "c3_intro_l_03",
+    "text": "Crane's been racing that pass for thirty years. Never wrecked once."
+   },
+   {
+    "id": "c3_intro_l_04",
+    "text": "Watch the drops, kid. The mountain doesn't care who you beat down south."
+   },
+   {
+    "id": "c3_jules_drive_01",
+    "text": "That's Jules behind you. That kid's not racing. That kid's angry. Be careful."
+   },
+   {
+    "id": "c3_crane_drive_01",
+    "text": "Crane drives a Nightshade. Smooth. Thirty years without a single mistake."
+   },
+   {
+    "id": "c3_crane_ws_04",
+    "text": "The desert's next. Saint's crew. They don't race clean, kid."
+   },
+   {
+    "id": "c4_intro_l_03",
+    "text": "Saint runs everything from Palm Springs to Barstow. Every race is rigged."
+   },
+   {
+    "id": "c4_intro_l_04",
+    "text": "Win anyway."
+   },
+   {
+    "id": "c4_ambush_drive_01",
+    "text": "Saint's crew is going after Jules, not just you. Watch your back. Watch Jules's too."
+   },
+   {
+    "id": "c4_nohelp_l_01",
+    "text": "Jules is out. Whole car's gone. Can't say I'm surprised."
+   },
+   {
+    "id": "c4_saint_ws_03",
+    "text": "That leaves one, kid. Vegas. The House."
+   }
+  ],
+  "id": "B09",
+  "text": "Leave it, kid. Jules has been losing a long time. It gets heavy. [pause] Ray brakes late and drives wide. Let him. Take the inside. [pause] Mountains next. That's Crane's road. Crane doesn't talk much. Crane doesn't need to. [pause] Crane's been racing that pass for thirty years. Never wrecked once. [pause] Watch the drops, kid. The mountain doesn't care who you beat down south. [pause] That's Jules behind you. That kid's not racing. That kid's angry. Be careful. [pause] Crane drives a Nightshade. Smooth. Thirty years without a single mistake. [pause] The desert's next. Saint's crew. They don't race clean, kid. [pause] Saint runs everything from Palm Springs to Barstow. Every race is rigged. [pause] Win anyway. [pause] Saint's crew is going after Jules, not just you. Watch your back. Watch Jules's too. [pause] Jules is out. Whole car's gone. Can't say I'm surprised. [pause] That leaves one, kid. Vegas. The House.",
+  "chars": 926,
+  "credits": 5
+ },
+ {
+  "character": "MARGO",
+  "lines": [
+   {
+    "id": "c4_saint_ws_04",
+    "text": "Nobody's ever beaten the House. Fitting, huh?"
+   },
+   {
+    "id": "c5_intro_l_05",
+    "text": "Even Deacon's rooting for you now. Don't let it go to your head."
+   },
+   {
+    "id": "c5_epilogue_l_02",
+    "text": "Five crews. Took you less than a summer."
+   },
+   {
+    "id": "c5_epilogue_l_05",
+    "text": "...Who are you and what did you do with Jules?"
+   },
+   {
+    "id": "c5_epilogue2_l_03",
+    "text": "Heard Jules left the county. Sold what was left of the Kestrel for parts."
+   },
+   {
+    "id": "c5_epilogue2_l_04",
+    "text": "You won everything, kid. Hope it was worth it."
+   }
+  ],
+  "id": "B10",
+  "text": "Nobody's ever beaten the House. Fitting, huh? [pause] Even Deacon's rooting for you now. Don't let it go to your head. [pause] Five crews. Took you less than a summer. [pause] ...Who are you and what did you do with Jules? [pause] Heard Jules left the county. Sold what was left of the Kestrel for parts. [pause] You won everything, kid. Hope it was worth it.",
+  "chars": 359,
+  "credits": 2
+ },
+ {
+  "character": "JULES",
+  "lines": [
+   {
+    "id": "c1_prologue_l_09",
+    "text": "Margo. Fill it. I'll pay Friday."
+   },
+   {
+    "id": "c1_prologue_l_11",
+    "text": "...Who's the tourist?"
+   },
+   {
+    "id": "c1_prologue_l_13",
+    "text": "In THAT? Ha. Coast crew's gonna eat you alive."
+   },
+   {
+    "id": "c1_fennec_ws_01",
+    "text": "...Lucky."
+   },
+   {
+    "id": "c2_jules_drive_02",
+    "text": "Northern Race. San Jose to Sacramento. Just you and me."
+   },
+   {
+    "id": "c2_jules_drive_03",
+    "text": "If I win, you go back to the coast. And stay there."
+   },
+   {
+    "id": "c2_jules_pre_01",
+    "text": "Three years. Three years I've been doing this."
+   },
+   {
+    "id": "c2_jules_pre_02",
+    "text": "You show up and everybody acts like you invented driving."
+   },
+   {
+    "id": "c2_jules_lose_01",
+    "text": "Now you know how it feels."
+   },
+   {
+    "id": "c2_jules_lose_02",
+    "text": "...Rematch whenever. Don't make it easy."
+   },
+   {
+    "id": "c2_jules_ws_02",
+    "text": "THREE YEARS. You know what that's like? No. You don't."
+   },
+   {
+    "id": "c3_jules_pre_01",
+    "text": "Everybody loves the tourist. Let's see how the tourist likes the guardrail."
+   },
+   {
+    "id": "c4_ambush_pre_01",
+    "text": "Don't look at me like that. I need the money."
+   },
+   {
+    "id": "c4_help_l_01",
+    "text": "...Why'd you stop?"
+   },
+   {
+    "id": "c4_help_l_04",
+    "text": "Saint's crew cheats. Past Indio there's a dirt trail through the canyon. They cut the corner every race."
+   },
+   {
+    "id": "c4_help_l_05",
+    "text": "Use it. And... thanks. Don't tell anybody I said that."
+   }
+  ],
+  "id": "B11",
+  "text": "Margo. Fill it. I'll pay Friday. [pause] ...Who's the tourist? [pause] In THAT? Ha. Coast crew's gonna eat you alive. [pause] ...Lucky. [pause] Northern Race. San Jose to Sacramento. Just you and me. [pause] If I win, you go back to the coast. And stay there. [pause] Three years. Three years I've been doing this. [pause] You show up and everybody acts like you invented driving. [pause] Now you know how it feels. [pause] ...Rematch whenever. Don't make it easy. [pause] THREE YEARS. You know what that's like? No. You don't. [pause] Everybody loves the tourist. Let's see how the tourist likes the guardrail. [pause] Don't look at me like that. I need the money. [pause] ...Why'd you stop? [pause] Saint's crew cheats. Past Indio there's a dirt trail through the canyon. They cut the corner every race. [pause] Use it. And... thanks. Don't tell anybody I said that.",
+  "chars": 868,
+  "credits": 5
+ },
+ {
+  "character": "JULES",
+  "lines": [
+   {
+    "id": "c5_house_drive_01",
+    "text": "Hey. Borrowed a car. I'm in the race. I'll keep the House's runners off you."
+   },
+   {
+    "id": "c5_house_drive_02",
+    "text": "Go. I got your back. Don't make me regret it."
+   },
+   {
+    "id": "c5_house_ws_03",
+    "text": "WE DID IT! I mean. YOU did it. But I helped."
+   },
+   {
+    "id": "c5_epilogue_l_04",
+    "text": "Margo. Fill it. Paying cash."
+   },
+   {
+    "id": "c5_epilogue_l_06",
+    "text": "Next summer I'm racing you for real. No crews. No Vegas. Just us."
+   },
+   {
+    "id": "c5_epilogue_l_08",
+    "text": "...Probably."
+   }
+  ],
+  "id": "B12",
+  "text": "Hey. Borrowed a car. I'm in the race. I'll keep the House's runners off you. [pause] Go. I got your back. Don't make me regret it. [pause] WE DID IT! I mean. YOU did it. But I helped. [pause] Margo. Fill it. Paying cash. [pause] Next summer I'm racing you for real. No crews. No Vegas. Just us. [pause] ...Probably.",
+  "chars": 315,
+  "credits": 2
+ },
+ {
+  "character": "FENNEC BOYS",
+  "lines": [
+   {
+    "id": "c1_fennec_pre_01",
+    "text": "Yo Static! Put us on! New kid showed up in a MAILBOX!"
+   }
+  ],
+  "id": "B13",
+  "text": "Yo Static! Put us on! New kid showed up in a MAILBOX!",
+  "chars": 53,
+  "credits": 1
+ },
+ {
+  "character": "DEACON",
+  "lines": [
+   {
+    "id": "c1_test_drive_01",
+    "text": "Yo Static, put me on."
+   },
+   {
+    "id": "c1_test_drive_03",
+    "text": "Hey, Warden. You wanna race the Mafia? Cool. Run the 1 back up to Pacifica under my time first. Brah."
+   },
+   {
+    "id": "c1_test_win_01",
+    "text": "...Okay. Okay, that's a time. Not bad for a mailbox."
+   },
+   {
+    "id": "c1_test_lose_01",
+    "text": "Bro. My grandma runs it faster. Again."
+   },
+   {
+    "id": "c1_heat_win_02",
+    "text": "Aight, Warden. The 1, down to the southern highway. You and me. Bring the mailbox."
+   },
+   {
+    "id": "c1_deacon_pre_01",
+    "text": "You came up the 1 in a Warden? That's not a car, that's a mailbox."
+   },
+   {
+    "id": "c1_deacon_lose_01",
+    "text": "Hang ten, brah. Come back when that mailbox learns to turn."
+   },
+   {
+    "id": "c1_deacon_ws_01",
+    "text": "...Take the Surge. Keys are in it."
+   },
+   {
+    "id": "c1_deacon_ws_02",
+    "text": "And tell Margo she still owes me twenty bucks."
+   },
+   {
+    "id": "c1_deacon_ws_03",
+    "text": "Funny. Jules has been trying to take my car for two years. You did it in a week."
+   },
+   {
+    "id": "c5_intro_l_03",
+    "text": "Yo, Warden. It's Deacon. Heard you're going to Vegas."
+   },
+   {
+    "id": "c5_intro_l_04",
+    "text": "Nobody's ever beaten the House, brah. So, like... be the first. Cool? Cool."
+   }
+  ],
+  "id": "B14",
+  "text": "Yo Static, put me on. [pause] Hey, Warden. You wanna race the Mafia? Cool. Run the 1 back up to Pacifica under my time first. Brah. [pause] ...Okay. Okay, that's a time. Not bad for a mailbox. [pause] Bro. My grandma runs it faster. Again. [pause] Aight, Warden. The 1, down to the southern highway. You and me. Bring the mailbox. [pause] You came up the 1 in a Warden? That's not a car, that's a mailbox. [pause] Hang ten, brah. Come back when that mailbox learns to turn. [pause] ...Take the Surge. Keys are in it. [pause] And tell Margo she still owes me twenty bucks. [pause] Funny. Jules has been trying to take my car for two years. You did it in a week. [pause] Yo, Warden. It's Deacon. Heard you're going to Vegas. [pause] Nobody's ever beaten the House, brah. So, like... be the first. Cool? Cool.",
+  "chars": 806,
+  "credits": 5
+ },
+ {
+  "character": "VALLEY KINGS",
+  "lines": [
+   {
+    "id": "c2_kings_pre_01",
+    "text": "Coast kid! Heard you took Deacon's car. Cute. This is the Valley."
+   },
+   {
+    "id": "c2_kings_win_02",
+    "text": "...Ray's gonna hear about this."
+   },
+   {
+    "id": "c2_kings_lose_01",
+    "text": "Go back to the beach, coast kid."
+   }
+  ],
+  "id": "B15",
+  "text": "Coast kid! Heard you took Deacon's car. Cute. This is the Valley. [pause] ...Ray's gonna hear about this. [pause] Go back to the beach, coast kid.",
+  "chars": 146,
+  "credits": 1
+ },
+ {
+  "character": "RAY",
+  "lines": [
+   {
+    "id": "c2_mulholland_drive_01",
+    "text": "Yo, Static. This is Ray. Put the coast kid on."
+   },
+   {
+    "id": "c2_mulholland_drive_02",
+    "text": "You wanna race me? Run Mulholland first. Kings' record. Beat it or go home."
+   },
+   {
+    "id": "c2_mulholland_win_01",
+    "text": "...Huh. Okay. You can drive."
+   },
+   {
+    "id": "c2_mulholland_lose_01",
+    "text": "That's a Sunday drive, kid. Again."
+   },
+   {
+    "id": "c2_heat_win_02",
+    "text": "Aight. You earned it. The Southern Highway. Tonight. You and me."
+   },
+   {
+    "id": "c2_ray_pre_01",
+    "text": "No offense, coast kid. But Deacon's Surge in the Valley? That's a beach toy."
+   },
+   {
+    "id": "c2_ray_lose_01",
+    "text": "Valley's mine, kid. Come back when you can turn."
+   },
+   {
+    "id": "c2_ray_ws_01",
+    "text": "...Keys are in the Kestrel. Jules has been begging me for that car for three years. Now it's yours."
+   }
+  ],
+  "id": "B16",
+  "text": "Yo, Static. This is Ray. Put the coast kid on. [pause] You wanna race me? Run Mulholland first. Kings' record. Beat it or go home. [pause] ...Huh. Okay. You can drive. [pause] That's a Sunday drive, kid. Again. [pause] Aight. You earned it. The Southern Highway. Tonight. You and me. [pause] No offense, coast kid. But Deacon's Surge in the Valley? That's a beach toy. [pause] Valley's mine, kid. Come back when you can turn. [pause] ...Keys are in the Kestrel. Jules has been begging me for that car for three years. Now it's yours.",
+  "chars": 533,
+  "credits": 3
+ },
+ {
+  "character": "RIDGE RUNNERS",
+  "lines": [
+   {
+    "id": "c3_ridge_pre_01",
+    "text": "Flatlander. You know these roads have edges, right?"
+   },
+   {
+    "id": "c3_ridge_lose_01",
+    "text": "Stick to the valley, flatlander."
+   }
+  ],
+  "id": "B17",
+  "text": "Flatlander. You know these roads have edges, right? [pause] Stick to the valley, flatlander.",
+  "chars": 92,
+  "credits": 1
+ },
+ {
+  "character": "CRANE",
+  "lines": [
+   {
+    "id": "c3_jules_ws_01",
+    "text": "That one drives like they've got something to prove to a ghost."
+   },
+   {
+    "id": "c3_jules_ws_02",
+    "text": "You don't. Remember that."
+   },
+   {
+    "id": "c3_crane_lose_01",
+    "text": "...Again."
+   },
+   {
+    "id": "c3_crane_ws_01",
+    "text": "Thirty years."
+   },
+   {
+    "id": "c3_crane_ws_02",
+    "text": "Take the Nightshade. It never let me down. It won't let you down."
+   }
+  ],
+  "id": "B18",
+  "text": "That one drives like they've got something to prove to a ghost. [pause] You don't. Remember that. [pause] ...Again. [pause] Thirty years. [pause] Take the Nightshade. It never let me down. It won't let you down.",
+  "chars": 211,
+  "credits": 2
+ },
+ {
+  "character": "DISCIPLES",
+  "lines": [
+   {
+    "id": "c4_dunes_pre_01",
+    "text": "Saint says welcome to the desert. Saint says you won't leave it."
+   },
+   {
+    "id": "c4_dunes_lose_01",
+    "text": "The desert keeps what it takes."
+   }
+  ],
+  "id": "B19",
+  "text": "Saint says welcome to the desert. Saint says you won't leave it. [pause] The desert keeps what it takes.",
+  "chars": 104,
+  "credits": 1
+ },
+ {
+  "character": "SAINT",
+  "lines": [
+   {
+    "id": "c4_saint_drive_01",
+    "text": "So you're the one they call Nobody. I'll make sure that's what you go back to being."
+   },
+   {
+    "id": "c4_saint_pre_01",
+    "text": "Every road out here is mine, Nobody. Every single one."
+   },
+   {
+    "id": "c4_saint_lose_01",
+    "text": "The desert keeps what it takes. Come back when you've got nothing left to lose."
+   },
+   {
+    "id": "c4_saint_ws_01",
+    "text": "...Take the Stag. It's cursed anyway."
+   }
+  ],
+  "id": "B20",
+  "text": "So you're the one they call Nobody. I'll make sure that's what you go back to being. [pause] Every road out here is mine, Nobody. Every single one. [pause] The desert keeps what it takes. Come back when you've got nothing left to lose. [pause] ...Take the Stag. It's cursed anyway.",
+  "chars": 281,
+  "credits": 2
+ },
+ {
+  "character": "THE HOUSE",
+  "lines": [
+   {
+    "id": "c5_road_pre_01",
+    "text": "The House sends its regards. And its runners."
+   },
+   {
+    "id": "c5_house_pre_01",
+    "text": "Everyone who came here to beat me came in something fast. What did you bring?"
+   },
+   {
+    "id": "c5_house_lose_01",
+    "text": "The House always wins. Sit down. Deal again."
+   },
+   {
+    "id": "c5_house_ws_02",
+    "text": "Take the Veyra. Fastest thing in the county. The House is closed."
+   }
+  ],
+  "id": "B21",
+  "text": "The House sends its regards. And its runners. [pause] Everyone who came here to beat me came in something fast. What did you bring? [pause] The House always wins. Sit down. Deal again. [pause] Take the Veyra. Fastest thing in the county. The House is closed.",
+  "chars": 258,
+  "credits": 2
+ }
+]

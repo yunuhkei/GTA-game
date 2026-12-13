@@ -1,0 +1,15 @@
+{
+ "_note": "(batch 139) story voices on Runway text to speech. Margo is a voice designed for this game (Runway voice design); everyone else is a Runway preset. seed fixed so re-records sound the same. The player is not voiced.",
+ "DJ STATIC":     {"voice": {"type": "runway-preset", "presetId": "Jack"},     "stability": 0.35, "style": 0.5,  "speed": 1.08},
+ "MARGO":         {"voice": {"type": "custom", "id": "dec57ea4-4aa9-44fe-9e54-18c363274cc5"}, "stability": 0.5, "style": 0.3, "speed": 0.95},
+ "JULES":         {"voice": {"type": "runway-preset", "presetId": "Katie"},    "stability": 0.45, "style": 0.4,  "speed": 1.0},
+ "DEACON":        {"voice": {"type": "runway-preset", "presetId": "Brodie"},   "stability": 0.45, "style": 0.4,  "speed": 0.95},
+ "RAY":           {"voice": {"type": "runway-preset", "presetId": "Frank"},    "stability": 0.4,  "style": 0.45, "speed": 1.12},
+ "THE HOUSE":     {"voice": {"type": "runway-preset", "presetId": "Bernard"},  "stability": 0.6,  "style": 0.3,  "speed": 0.92},
+ "SAINT":         {"voice": {"type": "runway-preset", "presetId": "Malachi"},  "stability": 0.7,  "style": 0.2,  "speed": 0.85},
+ "CRANE":         {"voice": {"type": "runway-preset", "presetId": "Clint"},    "stability": 0.7,  "style": 0.2,  "speed": 0.82},
+ "VALLEY KINGS":  {"voice": {"type": "runway-preset", "presetId": "Tom"},      "stability": 0.4,  "style": 0.45, "speed": 1.05},
+ "RIDGE RUNNERS": {"voice": {"type": "runway-preset", "presetId": "Martin"},   "stability": 0.6,  "style": 0.2,  "speed": 0.95},
+ "DISCIPLES":     {"voice": {"type": "runway-preset", "presetId": "Elias"},    "stability": 0.8,  "style": 0.1,  "speed": 0.85},
+ "FENNEC BOYS":   {"voice": {"type": "runway-preset", "presetId": "Pip"},      "stability": 0.35, "style": 0.5,  "speed": 1.1}
+}

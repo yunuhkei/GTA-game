@@ -1,0 +1,6 @@
+{
+  "name": "racer",
+  "private": true,
+  "description": "Build tools only: Prettier formats the source, Terser shrinks the built game, peer is the local PeerServer for the online test (tests/rnet2.js). Run npm install here once.",
+  "devDependencies": {"prettier": "3.3.3", "terser": "5.31.6", "peer": "1.0.2"}
+}

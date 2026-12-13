@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Racer Prototype</title><meta name="claude:search" content="An open-world arcade street racer for phones, drawn in WebGL. Drive a county of towns, cities and highways; race, drift, jump, smash through buildings and escape the police with touch controls. Recorded crash, drift and nitro sounds and race, chase and cruising music.">
+<style>/*FONTS*/
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;overscroll-behavior:none;font-family:"RUI",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff}
+#gl,#hud{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none}
+/* Loading screens: four in-engine action shots crossfade with a slow push-in; slanted Barlow headline, LCD status line, holo corner brackets.
+   Pure CSS animation so it keeps moving while the world is being generated. */
+#load{--ink:#f4f1ea;--hud:#cfe9f5;--hot:#ff7a1a;--hot2:#ffc23d;--cop:#ff3b3b;--shade:#05070b;
+  position:fixed;inset:0;background:var(--shade);overflow:hidden;z-index:5;color:var(--ink);transition:opacity .5s;font-family:"RUI","Barlow Condensed","Arial Narrow",sans-serif}
+#load.off{opacity:0;pointer-events:none}
+#load .sl{position:absolute;inset:0;opacity:0;animation:lsFade 100s infinite;animation-delay:calc(var(--k)*5s - var(--o,0s))}
+#load .sl i{position:absolute;inset:-4%;background-size:cover;background-position:center;animation:lsPush 100s infinite;animation-delay:calc(var(--k)*5s - var(--o,0s))}
+@keyframes lsFade{0%{opacity:0}0.6%{opacity:1}5%{opacity:1}5.6%{opacity:0}100%{opacity:0}}
+@keyframes lsPush{0%{transform:scale(1.02) translateX(1%)}5.6%{transform:scale(1.13) translateX(-1.5%)}100%{transform:scale(1.13)}}
+/* the shade: dark at the bottom-left where the type sits, a slash of light across */
+#load .sh{position:absolute;inset:0;background:linear-gradient(77deg,rgba(5,7,11,.92) 0%,rgba(5,7,11,.55) 34%,rgba(5,7,11,0) 58%),linear-gradient(0deg,rgba(5,7,11,.85),rgba(5,7,11,0) 38%);pointer-events:none}
+#load .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;pointer-events:none}
+/* headlines: each lives with its slide */
+#load .hls{display:grid;margin-bottom:1.5vh}
+#load .hl{grid-area:1/1;max-width:min(62vw,640px);opacity:0;animation:lsText 100s infinite;animation-delay:calc(var(--k)*5s - var(--o,0s))}
+@keyframes lsText{0%{opacity:0;transform:translateX(-6vw) skewX(-12deg)}0.8%{opacity:1;transform:translateX(0) skewX(-12deg)}4.8%{opacity:1;transform:translateX(0) skewX(-12deg)}5.4%{opacity:0;transform:translateX(3vw) skewX(-12deg)}100%{opacity:0}}
+#load .hl b{display:block;font-weight:800;font-style:italic;font-size:clamp(44px,12.5vh,112px);line-height:.86;letter-spacing:-.01em;text-transform:uppercase;
+  text-shadow:-3px 0 rgba(255,59,59,.55),3px 0 rgba(80,200,255,.5),0 6px 30px rgba(0,0,0,.6)}
+#load .hl b em{font-style:italic;color:var(--hot);-webkit-text-stroke:0}
+#load .hl span{display:block;margin-top:1.4vh;font-weight:600;font-size:clamp(14px,2.7vh,22px);letter-spacing:.01em;color:var(--hud);transform:skewX(12deg);transform-origin:left;max-width:46ch;text-wrap:balance}
+#load .kick{display:inline-block;margin-bottom:1.2vh;padding:.2em .55em;font:400 clamp(11px,1.9vh,15px) "RLCD","Share Tech Mono",monospace;letter-spacing:.14em;color:var(--shade);background:var(--hot);transform:skewX(12deg)}
+/* top bar: the name and the slide ticks */
+#load .top{position:absolute;top:calc(3.5vh + env(safe-area-inset-top,0px));left:max(5vw,env(safe-area-inset-left,0px) + 16px);right:max(5vw,env(safe-area-inset-right,0px) + 16px);display:flex;align-items:center;gap:16px}
+#load h1{margin:0;font-weight:800;font-style:italic;font-size:clamp(20px,4.4vh,36px);letter-spacing:.16em;text-transform:uppercase;transform:skewX(-8deg)}
+#load h1 i{font-style:italic;color:var(--hot)}
+#load .cnt{margin-left:auto;display:flex;align-items:center;gap:10px;font:400 clamp(12px,2vh,15px) "RLCD","Share Tech Mono",monospace;color:var(--hud);letter-spacing:.1em}
+#load .cnt .n{display:grid}#load .cnt .n b{grid-area:1/1;font-weight:400;opacity:0;animation:lsNum 100s infinite steps(1);animation-delay:calc(var(--k)*5s - var(--o,0s))}
+@keyframes lsNum{0%{opacity:1}5%{opacity:0}100%{opacity:0}}
+#load .cnt u{display:block;width:clamp(40px,9vw,90px);height:3px;background:rgba(207,233,245,.22);overflow:hidden;position:relative;transform:skewX(-20deg)}
+#load .cnt u::after{content:"";position:absolute;inset:0;background:var(--hot);transform:translateX(-101%);animation:lsTick 5s infinite linear}
+@keyframes lsTick{0%{transform:translateX(-101%)}100%{transform:translateX(0)}}
+/* bottom: status line, the bar, the start button and the controls */
+#load .bot{position:absolute;left:max(5vw,env(safe-area-inset-left,0px) + 16px);right:max(5vw,env(safe-area-inset-right,0px) + 16px);bottom:calc(4vh + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:1.2vh}
+#load .row{display:flex;align-items:flex-end;gap:16px}
+#load #lt{margin:0;flex:1;min-width:0;font:400 clamp(12px,2.1vh,16px) "RLCD","Share Tech Mono",monospace;letter-spacing:.08em;color:var(--hud);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}
+#load #lt::before{content:"> ";color:var(--hot)}
+#load .pct{font:400 clamp(12px,2.1vh,16px) "RLCD","Share Tech Mono",monospace;color:var(--hot2);font-variant-numeric:tabular-nums}
+#load .bar{width:100%;height:6px;background:rgba(207,233,245,.14);border-radius:0;overflow:hidden;transform:skewX(-20deg)}
+#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),var(--hot2));box-shadow:0 0 14px rgba(255,122,26,.8);transition:width .15s}
+#load #go{display:none;align-self:flex-start;margin:0;padding:.35em 1.3em;border:0;border-radius:0;background:var(--hot);color:var(--shade);font:800 italic clamp(20px,4.2vh,32px) "RUI","Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;transform:skewX(-12deg);box-shadow:6px 6px 0 rgba(255,194,61,.35);cursor:pointer;animation:lsGo 1.2s ease-in-out infinite}
+#load .gos{display:flex;gap:1.2em;align-items:center;align-self:flex-start}#load #slotsb{display:none;margin:0;padding:.35em 1em;border:2px solid var(--hot2);border-radius:0;background:rgba(5,7,11,.6);color:var(--hot2);font:800 italic clamp(15px,3vh,24px) "RUI","Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;transform:skewX(-12deg);cursor:pointer}
+#load #go:focus-visible{outline:3px solid var(--hud);outline-offset:3px}
+@keyframes lsGo{50%{box-shadow:6px 6px 0 rgba(255,194,61,.35),0 0 28px rgba(255,122,26,.9)}}
+#load #tips{font-size:clamp(11px,1.8vh,13px);line-height:1.45;color:rgba(207,233,245,.6);max-width:none;text-align:left}
+/* holo corner brackets */
+#load .br{position:absolute;width:5vh;height:5vh;border:2px solid rgba(207,233,245,.5);pointer-events:none}
+#load .br.a{top:calc(2vh + env(safe-area-inset-top,0px));left:calc(2vh + env(safe-area-inset-left,0px));border-right:0;border-bottom:0}
+#load .br.b{top:calc(2vh + env(safe-area-inset-top,0px));right:calc(2vh + env(safe-area-inset-right,0px));border-left:0;border-bottom:0}
+#load .br.c{bottom:calc(2vh + env(safe-area-inset-bottom,0px));left:calc(2vh + env(safe-area-inset-left,0px));border-right:0;border-top:0}
+#load .br.d{bottom:calc(2vh + env(safe-area-inset-bottom,0px));right:calc(2vh + env(safe-area-inset-right,0px));border-left:0;border-top:0}
+/* a glitch flicker on each cut */
+#load .gl{position:absolute;inset:0;background:linear-gradient(transparent 0 46%,rgba(80,200,255,.22) 46% 48%,transparent 48% 61%,rgba(255,59,59,.2) 61% 62.5%,transparent 62.5%);opacity:0;animation:lsGlitch 5s infinite;pointer-events:none;mix-blend-mode:screen}
+@keyframes lsGlitch{0%,1.5%{opacity:1;transform:translateX(-2%)}3%{opacity:0;transform:translateX(2%)}100%{opacity:0}}
+@media (orientation:portrait){#load .hl{max-width:88vw}#load .hl b{font-size:clamp(40px,12vw,84px)}#load .sl i{background-position:42% center}}
+@media (prefers-reduced-motion:reduce){#load .sl i,#load .gl,#load #go,#load .cnt u::after{animation:none}}
+#rot{display:none;position:fixed;inset:0;z-index:8;background:#0a0d14;color:#fff;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:20px;font-weight:700}
+@media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
+#err{position:fixed;left:8px;right:8px;top:8px;z-index:9;background:rgba(120,0,0,.9);padding:8px 10px;border-radius:8px;font:12px/1.35 monospace;white-space:pre-wrap;display:none;max-height:45vh;overflow:auto;pointer-events:auto;-webkit-user-select:text;user-select:text}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div id="load">
+<div class="sl" style="--k:0"><i style="background-image:url(LS1)"></i></div><div class="sl" style="--k:1"><i style="background-image:url(LS2)"></i></div><div class="sl" style="--k:2"><i style="background-image:url(LS3)"></i></div><div class="sl" style="--k:3"><i style="background-image:url(LS4)"></i></div><div class="sl" style="--k:4"><i style="background-image:url(LS5)"></i></div><div class="sl" style="--k:5"><i style="background-image:url(LS6)"></i></div><div class="sl" style="--k:6"><i style="background-image:url(LS7)"></i></div><div class="sl" style="--k:7"><i style="background-image:url(LS8)"></i></div><div class="sl" style="--k:8"><i style="background-image:url(LS9)"></i></div><div class="sl" style="--k:9"><i style="background-image:url(LS10)"></i></div><div class="sl" style="--k:10"><i style="background-image:url(LS11)"></i></div><div class="sl" style="--k:11"><i style="background-image:url(LS12)"></i></div><div class="sl" style="--k:12"><i style="background-image:url(LS13)"></i></div><div class="sl" style="--k:13"><i style="background-image:url(LS14)"></i></div><div class="sl" style="--k:14"><i style="background-image:url(LS15)"></i></div><div class="sl" style="--k:15"><i style="background-image:url(LS16)"></i></div><div class="sl" style="--k:16"><i style="background-image:url(LS17)"></i></div><div class="sl" style="--k:17"><i style="background-image:url(LS18)"></i></div><div class="sl" style="--k:18"><i style="background-image:url(LS19)"></i></div><div class="sl" style="--k:19"><i style="background-image:url(LS20)"></i></div>
+<div class="sh"></div><div class="scan"></div><div class="gl"></div>
+<div class="top"><h1>Rac<i>e</i>r</h1></div>
+<div class="bot"><div class="hls"><div class="hl" style="--k:0"><div class="kick">STUNT JUMPS</div><b>Send <em>it</em></b><span>Natural jumps and secret shortcuts hide off every highway. Hit them flat out.</span></div><div class="hl" style="--k:1"><div class="kick">NITRO</div><b>Burn it <em>all</em></b><span>Drifting refills nitro fast. So does tucking in right behind a racer.</span></div><div class="hl" style="--k:2"><div class="kick">TAKEDOWNS</div><b>Wreck <em>'em</em></b><span>Every takedown refills nitro. Wreck a racer and you get a third of a tank back.</span></div><div class="hl" style="--k:3"><div class="kick">POLICE</div><b>Outrun the <em>law</em></b><span>Four stars brings a helicopter and spike strips. Lose them before it gets there.</span></div><div class="hl" style="--k:4"><div class="kick">AIRTIME</div><b>Full <em>send</em></b><span>Land on a downhill and the drop turns into speed. Land flat and you keep what you had.</span></div><div class="hl" style="--k:5"><div class="kick">HANG TIME</div><b>Hunt the <em>tokens</em></b><span>Every city hides jumps of its own, and 35 tokens are scattered around the county.</span></div><div class="hl" style="--k:6"><div class="kick">THE COAST</div><b>Highway <em>1</em></b><span>Street racers cruise the highways. Sit right behind one for a second and they'll call you out.</span></div><div class="hl" style="--k:7"><div class="kick">MOUNTAIN PASS</div><b>The <em>climb</em></b><span>Brake before the bend, not in it. Lane assist can be turned down in the pause menu.</span></div><div class="hl" style="--k:8"><div class="kick">HEAT</div><b>Stars <em>rising</em></b><span>Cops head for the last place they saw you. Break line of sight, then change direction.</span></div><div class="hl" style="--k:9"><div class="kick">NIGHT PATROL</div><b>Lights <em>out</em></b><span>Five stars means SWAT trucks and up to three helicopters. Don't let it get that far.</span></div><div class="hl" style="--k:10"><div class="kick">TRAFFIC</div><b>Rush <em>hour</em></b><span>Getting busted costs 8% of your cash, up to $10,000. Getting away costs nothing.</span></div><div class="hl" style="--k:11"><div class="kick">CRASHES</div><b>Total <em>loss</em></b><span>Drive straight through a blue repair shop at any speed and the car comes out fixed.</span></div><div class="hl" style="--k:12"><div class="kick">DRIFT</div><b>Get <em>sideways</em></b><span>The longer you hold a slide, the more nitro it pays. Chain drifts through the bends.</span></div><div class="hl" style="--k:13"><div class="kick">AFTER DARK</div><b>Night <em>run</em></b><span>Hitting a cop, blowing past one at 120 mph or crashing into traffic starts a chase.</span></div><div class="hl" style="--k:14"><div class="kick">RACES</div><b>Front <em>row</em></b><span>Racers will try to take you out. Hit them first: a shot to the rear quarter spins them.</span></div><div class="hl" style="--k:15"><div class="kick">SLIPSTREAM</div><b>Tuck <em>in</em></b><span>Draft behind a racer to catch a tow, then pull out late and slingshot past.</span></div><div class="hl" style="--k:16"><div class="kick">THE ISLAND</div><b>Sea <em>breeze</em></b><span>Dirt trails run out to the capes. The cops can follow you onto them too.</span></div><div class="hl" style="--k:17"><div class="kick">CITY LIGHTS</div><b>Neon <em>nights</em></b><span>Tap the minimap to open the map, then tap anywhere on it to set a waypoint.</span></div><div class="hl" style="--k:18"><div class="kick">HIGH COUNTRY</div><b>Thin <em>air</em></b><span>Too easy? Too hard? Set Easy, Normal or Hard in the pause menu.</span></div><div class="hl" style="--k:19"><div class="kick">GUARD RAILS</div><b>Edge of the <em>road</em></b><span>Rails keep you on the road until you hit one hard enough. Go through and you crash.</span></div></div><div class="gos"><button id="go">Drive</button><button id="slotsb"></button></div><div class="row"><p id="lt">Starting…</p><span class="pct" id="lp">0%</span></div><div class="bar"><i id="lb"></i></div>
+</div>
+<div class="br a"></div><div class="br b"></div><div class="br c"></div><div class="br d"></div>
+</div>
+<script>/* a new random order of the loading screens every time */try{(function(){var L=document.getElementById("load"),sl=L.querySelectorAll(".sl"),hl=L.querySelectorAll(".hl"),n=sl.length,p=[];for(var i=0;i<n;i++)p.push(i);for(var i=n-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=p[i];p[i]=p[j];p[j]=t}for(var i=0;i<n;i++){sl[i].style.setProperty("--k",p[i]);if(hl[i])hl[i].style.setProperty("--k",p[i])}})()}catch(e){}</script>
+<div id="rot">Turn your phone sideways (landscape) to drive</div>
+<div id="err"></div>
+<script>/*PEERJS*/</script>
+<script>
+/*SRC*/
+</script></body></html>

@@ -1,0 +1,1078 @@
+'use strict';
+/* A natural town is laid out in its own frame (u,v), then:
+   - its OUTLINE is irregular: an ellipse fitted to the old box, wobbled by a few harmonics, with ARMS that reach out along the main streets (a town grows along its main road);
+   - its streets are a grid in (u,v) at an irregular spacing, turned by the town's own angle and BENT by a smooth warp, so every street is a gentle curve and no block is square;
+     both families of streets go through the same warp, so they still cross where they did, and the landings and junctions work as on any grid;
+   - the two MAIN STREETS (u=0 and v=0) cross in the old centre and run out to the edge, where the roads from the other towns join them in line (a crossroads at each gate);
+   - a street that would meet the edge at a slant (or right next to another mouth) stops instead as a T on the last street it crosses;
+   - the edge street follows the outline, as narrow as any other street (no boulevard);
+   - buildings (22_build.js) follow the bent streets lot by lot: shops in the centre, houses round it, thinning out to trees and empty lots towards the edge.
+   g.ins(x,z,m) says whether a point lies inside the outline (m metres inside it); the ground colour of the town follows it, not the old box. */
+/* RACE-BUILT TOWNS (batch 101): the towns were a tight mesh of 11 m neighbourhood streets every 60-70 m, so a race through one was a string of square 90-degree corners
+   between curbs, houses and poles (the racers, and you, had to brake to a crawl for each). Now a town has about half as many streets, each 16 m wide (two lanes each way), the
+   cities 18 m; every crossing is a big open paved square (PLAZAS, 20_map2_roads.js) you can drift right across. */
+const RACE_TOWN = {k: 1.9, kInd: 1.5, kCity: 1.4, hw: 8, cityHw: 9};
+function makeOrganic(id, B, theme, o) {
+  o = o || {};
+  const cx = (B.x0 + B.x1) / 2,
+    cz = (B.z0 + B.z1) / 2,
+    hx = (B.x1 - B.x0) / 2,
+    hz = (B.z1 - B.z0) / 2;
+  let sd = 0;
+  for (const ch of id) sd = (sd * 31 + ch.charCodeAt(0)) | 0;
+  const rng = mulberry(9100 + sd);
+  const ang = o.ang != null ? o.ang : (rng() - 0.5) * 0.5,
+    cs = Math.cos(ang),
+    sn = Math.sin(ang);
+  const wa = o.warp == null ? 22 : o.warp,
+    wk = TAU / (o.wl || 400),
+    ph = [0, 1, 2, 3].map(() => rng() * TAU);
+  const warp = (u, v) => [
+    wa * Math.sin(v * wk + ph[0]) + wa * 0.35 * Math.sin((u + v) * wk * 1.6 + ph[1]),
+    wa * Math.sin(u * wk * 1.15 + ph[2]) + wa * 0.35 * Math.sin((u - v) * wk * 1.4 + ph[3])
+  ];
+  const toW = (u, v) => {
+    const w = warp(u, v),
+      a = u + w[0],
+      b = v + w[1];
+    return [cx + a * cs - b * sn, cz + a * sn + b * cs];
+  };
+  const toL = (x, z) => {
+    const a = (x - cx) * cs + (z - cz) * sn,
+      b = -(x - cx) * sn + (z - cz) * cs;
+    let u = a,
+      v = b;
+    for (let k = 0; k < 4; k++) {
+      const w = warp(u, v);
+      u = a - w[0];
+      v = b - w[1];
+    }
+    return [u, v];
+  };
+  /* the outline, in the local frame: r = R(theta) */
+  const ax = hx * (o.rk || 0.86),
+    az = hz * (o.rk || 0.86),
+    hm = [0.07 + rng() * 0.05, 0.05 + rng() * 0.04, 0.03 + rng() * 0.02],
+    hp = [rng() * TAU, rng() * TAU, rng() * TAU],
+    arm = o.arm == null ? 0.24 : o.arm;
+  const gates = (o.gates || []).map(([dx, dz, am]) => {
+    const a = dx * cs + dz * sn,
+      b = -dx * sn + dz * cs;
+    return [Math.abs(a) > Math.abs(b) ? (a > 0 ? 0 : Math.PI) : b > 0 ? Math.PI / 2 : -Math.PI / 2, am == null ? arm : am];
+  });
+  const R = th => {
+    const c = Math.cos(th),
+      s = Math.sin(th);
+    let r = 1 / Math.sqrt((c / ax) ** 2 + (s / az) ** 2);
+    let f = 1 + hm[0] * Math.sin(2 * th + hp[0]) + hm[1] * Math.sin(3 * th + hp[1]) + hm[2] * Math.sin(5 * th + hp[2]);
+    for (const [gth, am] of gates) {
+      const d = angd(th, gth);
+      f += am * Math.exp(-((d / 0.42) ** 2));
+    }
+    return r * f;
+  };
+  const ins = (u, v, m) => Math.hypot(u, v) < R(Math.atan2(v, u)) - (m || 0);
+  const g = {
+    id,
+    kind: o.kind || 'town',
+    theme,
+    organic: 1,
+    ang,
+    cs,
+    sn,
+    toW,
+    toL,
+    R,
+    insL: ins,
+    cx,
+    cz,
+    hw: Math.max(o.hw || 5.5, RACE_TOWN.hw),
+    phw: Math.max(o.phw || 6, RACE_TOWN.hw),
+    lift: o.lift || 0.05,
+    roads: [],
+    us: [],
+    vs: []
+  };
+  g.ins = (x, z, m) => {
+    const [u, v] = toL(x, z);
+    return ins(u, v, m);
+  };
+  g.sd = (x, z) => {
+    const [u, v] = toL(x, z);
+    return R(Math.atan2(v, u)) - Math.hypot(u, v);
+  }; /* about how far inside the outline (negative: outside) */
+  /* the streets: u=0 and v=0 are the main streets; the others at 70-100 m, a little irregular */
+  let rmax = 0;
+  for (let k = 0; k < 64; k++) rmax = Math.max(rmax, R((k * TAU) / 64));
+  const spread = d => {
+    const L = [0];
+    for (const sgn of [1, -1]) {
+      let p = 0;
+      for (;;) {
+        p += d * (0.82 + rng() * 0.36);
+        if (p > rmax - 25) break;
+        L.push(sgn * p);
+      }
+    }
+    return L.sort((a, b) => a - b);
+  };
+  const rk = o.kind == 'ind' ? RACE_TOWN.kInd : RACE_TOWN.k;
+  g.us = spread((o.du || 85) * rk);
+  g.vs = spread((o.dv || 80) * rk);
+  /* each street's pieces inside the outline: [a0,a1] along it, and what each end does (1 = it meets the edge) */
+  const P = [];
+  const pieces = (fam, c) => {
+    const pt = t => (fam ? [t, c] : [c, t]),
+      out = [];
+    let a = null;
+    const st = 3,
+      L = rmax + 20;
+    const edge = (t0, t1) => {
+      for (let k = 0; k < 24; k++) {
+        const m = (t0 + t1) / 2;
+        if (ins(...pt(m), 0) === ins(...pt(t0), 0)) t0 = m;
+        else t1 = m;
+      }
+      return (t0 + t1) / 2;
+    };
+    for (let t = -L; t <= L; t += st) {
+      const i = ins(...pt(t), 0);
+      if (i && a == null) a = edge(t - st, t);
+      if (!i && a != null) {
+        out.push([a, edge(t - st, t)]);
+        a = null;
+      }
+    }
+    return out;
+  };
+  g.us.forEach((u, i) => {
+    for (const [a0, a1] of pieces(0, u)) P.push({fam: 0, c: u, a0, a1, e0: 1, e1: 1, main: u == 0, tag: 'u' + i});
+  });
+  g.vs.forEach((v, j) => {
+    for (const [a0, a1] of pieces(1, v)) P.push({fam: 1, c: v, a0, a1, e0: 1, e1: 1, main: v == 0, tag: 'v' + j});
+  });
+  const ptL = (S, t) => (S.fam ? [t, S.c] : [S.c, t]);
+  /* how squarely a street end meets the edge: |cos| between the street and the edge (0 = square) */
+  const slant = (S, t) => {
+    const [u, v] = ptL(S, t),
+      th = Math.atan2(v, u),
+      e = 0.01,
+      p0 = [R(th - e) * Math.cos(th - e), R(th - e) * Math.sin(th - e)],
+      p1 = [R(th + e) * Math.cos(th + e), R(th + e) * Math.sin(th + e)],
+      tx = p1[0] - p0[0],
+      tz = p1[1] - p0[1],
+      tl = Math.hypot(tx, tz) || 1;
+    return Math.abs((S.fam ? tx : tz) / tl);
+  };
+  /* a street end that is cut back stops at the nearest street of the other family that it crosses, at least 30 m from that street's own ends */
+  const covers = (Q, t, m) => t > Q.a0 + m && t < Q.a1 - m;
+  const trim = (S, end) => {
+    let best = null;
+    for (const Q of P) {
+      if (Q.dead || Q.fam == S.fam || !covers(Q, S.c, 22)) continue;
+      const t = Q.c;
+      if (t <= S.a0 + 1 || t >= S.a1 - 1) continue;
+      const d = end ? S.a1 - t : t - S.a0;
+      if (d > 0 && (best == null || d < best.d)) best = {t, d};
+    }
+    if (!best) {
+      S.dead = 1;
+      return;
+    }
+    if (end) {
+      S.a1 = best.t;
+      S.e1 = 0;
+    } else {
+      S.a0 = best.t;
+      S.e0 = 0;
+    }
+    if (S.a1 - S.a0 < 34) S.dead = 1;
+  };
+  for (const S of P) {
+    if (S.main) continue;
+    for (const end of [0, 1]) {
+      if (S.dead) break;
+      if ((end ? S.e1 : S.e0) && slant(S, end ? S.a1 : S.a0) > 0.68) trim(S, end);
+    }
+  }
+  /* mouths on the edge closer than 36 m: the worse one is cut back */
+  for (let it = 0; it < 3; it++) {
+    const M = [];
+    for (const S of P)
+      if (!S.dead)
+        for (const end of [0, 1])
+          if (end ? S.e1 : S.e0) {
+            const t = end ? S.a1 : S.a0,
+              w = toW(...ptL(S, t));
+            M.push({S, end, x: w[0], z: w[1], sl: slant(S, t)});
+          }
+    let ch = 0;
+    for (let a = 0; a < M.length; a++)
+      for (let b = a + 1; b < M.length; b++) {
+        const A = M[a],
+          Bm = M[b];
+        if (A.S === Bm.S || A.S.dead || Bm.S.dead) continue;
+        if (Math.hypot(A.x - Bm.x, A.z - Bm.z) > 36) continue;
+        const k = A.S.main ? Bm : Bm.S.main ? A : A.sl > Bm.sl ? A : Bm;
+        if (k.S.main) continue;
+        if (k.end ? k.S.e1 : k.S.e0) {
+          trim(k.S, k.end);
+          ch = 1;
+        }
+      }
+    if (!ch) break;
+  }
+  /* a short stub: an end on the edge less than 40 m past the last crossing makes two junctions too close for a car to stop between: it stops at that crossing */
+  for (const S of P) {
+    if (S.main || S.dead) continue;
+    for (const end of [0, 1]) {
+      if (S.dead || !(end ? S.e1 : S.e0)) continue;
+      const te = end ? S.a1 : S.a0;
+      if (P.some(Q => !Q.dead && Q.fam != S.fam && covers(Q, S.c, 0) && Math.abs(Q.c - te) < 40 && Q.c > S.a0 && Q.c < S.a1)) trim(S, end);
+    }
+  }
+  /* (and a street that ends as a T on another less than 40 m from that one's mouth: its own end goes back to its last crossing) */
+  for (const S of P) {
+    if (S.dead) continue;
+    for (const end of [0, 1]) {
+      if (!(end ? S.e1 : S.e0)) continue;
+      const te = end ? S.a1 : S.a0;
+      for (const Q of P) {
+        if (Q.dead || Q.main || Q.fam == S.fam || Math.abs(Q.c - te) >= 40) continue;
+        for (const qe of [0, 1]) if (!Q.dead && !(qe ? Q.e1 : Q.e0) && Math.abs((qe ? Q.a1 : Q.a0) - S.c) < 0.01) trim(Q, qe);
+      }
+    }
+  }
+  /* a T end whose street was cut back or dropped: cut back again */
+  for (let it = 0; it < 4; it++) {
+    let ch = 0;
+    for (const S of P) {
+      if (S.dead) continue;
+      for (const end of [0, 1]) {
+        if (S.dead || (end ? S.e1 : S.e0)) continue;
+        const t = end ? S.a1 : S.a0;
+        if (!P.some(Q => !Q.dead && Q.fam != S.fam && Math.abs(Q.c - t) < 0.01 && covers(Q, S.c, 20))) {
+          trim(S, end);
+          ch = 1;
+        }
+      }
+    }
+    if (!ch) break;
+  }
+  /* the edge street */
+  const OP = [];
+  for (let k = 0; k < 56; k++) {
+    const th = (k * TAU) / 56,
+      r = R(th);
+    OP.push(toW(r * Math.cos(th), r * Math.sin(th)));
+  }
+  const per = buildRoad({id: id + 'p', closed: 1, hw: g.phw, lanes: 1, style: 3, city: 1, cityField: 1, lift: g.lift + 0.005, pts: OP});
+  for (let i = 0; i < per.n; i += 3) cityEnds.push([per.X[i], per.Z[i], per.id]);
+  /* the streets, sampled every 25 m along the bent line */
+  let idx = 0;
+  g.pieces = P.filter(S => !S.dead);
+  for (const S of g.pieces) {
+    const L = S.a1 - S.a0,
+      k = Math.max(2, Math.ceil(L / 25)),
+      pts = [];
+    for (let q = 0; q <= k; q++) pts.push(toW(...ptL(S, S.a0 + (L * q) / k)));
+    const r = buildRoad({
+      id: id + S.tag + (P.filter(Q => Q.tag == S.tag && !Q.dead).length > 1 ? '~' + Math.round(S.a0) : ''),
+      hw: S.main ? o.mhw || 6 : g.hw,
+      lanes: 1,
+      style: 3,
+      city: 1,
+      smooth: 60,
+      grade: 0.26,
+      lift: g.lift + idx++ * 0.0004,
+      cityField: 1,
+      pts
+    });
+    S.r = r;
+    g.roads.push(r);
+    cityEnds.push([r.X[0], r.Z[0], r.id], [r.X[r.n - 1], r.Z[r.n - 1], r.id]);
+  }
+  /* the box becomes the outline's bounds (everything that asks "is this in a district" still works) */
+  {
+    let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9;
+    for (let i = 0; i < per.n; i++) {
+      x0 = Math.min(x0, per.X[i]);
+      x1 = Math.max(x1, per.X[i]);
+      z0 = Math.min(z0, per.Z[i]);
+      z1 = Math.max(z1, per.Z[i]);
+    }
+    B.x0 = x0;
+    B.x1 = x1;
+    B.z0 = z0;
+    B.z1 = z1;
+  }
+  g.box = B;
+  g.per = per;
+  const zn = ZONES.find(q => q.b === B);
+  if (zn) zn.shape = g;
+  GRIDS.push(g);
+  cityLand();
+  return g;
+}
+/* a gate of a natural town: the edge end of the main street pointing most nearly along (dx,dz): {x,z,dx,dz} (dx,dz the street's own outward direction there) */
+function townGate(g, dx, dz) {
+  let best = null;
+  for (const S of g.pieces) {
+    if (!S.main) continue;
+    const r = S.r;
+    for (const e of [0, 1]) {
+      if (S.edge && !(e ? S.e1 : S.e0)) continue;
+      const ie = e ? r.n - 1 : 0,
+        ib = e ? r.n - 4 : 3;
+      let tx = r.X[ie] - r.X[ib],
+        tz = r.Z[ie] - r.Z[ib];
+      const l = Math.hypot(tx, tz) || 1;
+      tx /= l;
+      tz /= l;
+      if (S.edge && g.per) {
+        /* a city: an end on the edge street (not on the avenue), scored by where it is as much as by where it points */ const px =
+            r.X[ie] - g.cx,
+          pz = r.Z[ie] - g.cz,
+          pl = Math.hypot(px, pz) || 1;
+        if (g.sd(r.X[ie], r.Z[ie]) > 4) continue;
+        const s = 0.5 * (tx * dx + tz * dz) + (px * dx + pz * dz) / pl;
+        if (!best || s > best.s) best = {s, x: r.X[ie], z: r.Z[ie], dx: tx, dz: tz};
+        continue;
+      }
+      const s = tx * dx + tz * dz;
+      if (!best || s > best.s) best = {s, x: r.X[ie], z: r.Z[ie], dx: tx, dz: tz};
+    }
+  }
+  return best;
+}
+/* a point in a district zone: the outline of a natural town, the box of anything else */
+const inZone = (x, z, zn, m) => inBox(x, z, zn.b, m) && (!zn.shape || zn.shape.ins(x, z, -m));
+/* ===== NATURAL CITIES =====
+   A city is split by its main AVENUE (a straight boulevard from edge to edge through the centre: the Strip in Las Vegas) into two NEIGHBOURHOODS, each with its own street grid at its own
+   angle and its own bend, meeting along the avenue (as the two grids of Downtown meet along Market Street). The outline is irregular as in a town (an ellipse with harmonics and arms
+   to the gates); the edge street runs round it. Each neighbourhood's streets end on the avenue or on the edge street (or, at a slant, as a T on the last street they cross).
+   Each neighbourhood is a GRIDS entry of the city's kind (the city builders fill its whole blocks; g.city is the city's id); the city itself is one more entry (kind 'cityedge') whose
+   lots line the streets in the blocks the outline cuts, and whose outskirts thin out along the roads leading in (organicTown).
+   o.avenue: {ang (its direction), hw, style, off (how far from the centre)}; o.hoods: [{ang, warp, du, dv, ou, ov}] for the left and the right side of the avenue. */
+function makeOrganicCity(id, B, theme, o) {
+  const cx = (B.x0 + B.x1) / 2,
+    cz = (B.z0 + B.z1) / 2,
+    hx = (B.x1 - B.x0) / 2,
+    hz = (B.z1 - B.z0) / 2;
+  let sd0 = 0;
+  for (const ch of id) sd0 = (sd0 * 31 + ch.charCodeAt(0)) | 0;
+  const rng = mulberry(9300 + sd0);
+  const A = o.avenue,
+    ad = [Math.cos(A.ang), Math.sin(A.ang)],
+    an = [-ad[1], ad[0]],
+    aoff = A.off || 0;
+  const side = (x, z) => (x - cx) * an[0] + (z - cz) * an[1] - aoff; /* signed distance from the avenue's centre line */
+  /* the outline (frame of the old box, no bend) */
+  const ax = hx * (o.rk || 0.86),
+    az = hz * (o.rk || 0.86),
+    hm = [0.06 + rng() * 0.04, 0.05 + rng() * 0.03, 0.025 + rng() * 0.02],
+    hp = [rng() * TAU, rng() * TAU, rng() * TAU],
+    arm = o.arm == null ? 0.16 : o.arm;
+  const gates = (o.gates || []).map(([dx, dz, am]) => [Math.atan2(dz, dx), am == null ? arm : am]);
+  const R = th => {
+    const c = Math.cos(th),
+      s = Math.sin(th);
+    let r = 1 / Math.sqrt((c / ax) ** 2 + (s / az) ** 2),
+      f = 1 + hm[0] * Math.sin(2 * th + hp[0]) + hm[1] * Math.sin(3 * th + hp[1]) + hm[2] * Math.sin(5 * th + hp[2]);
+    for (const [gth, am] of gates) {
+      const d = angd(th, gth);
+      f += am * Math.exp(-((d / 0.42) ** 2));
+    }
+    return r * f;
+  };
+  const sdO = (x, z) => {
+    const u = x - cx,
+      v = z - cz;
+    return R(Math.atan2(v, u)) - Math.hypot(u, v);
+  };
+  const city = {
+    id,
+    kind: 'cityedge',
+    theme,
+    organic: 1,
+    cityOf: id,
+    cx,
+    cz,
+    cs: Math.cos(A.ang),
+    sn: Math.sin(A.ang),
+    hw: Math.max(o.hw || 7.5, RACE_TOWN.cityHw),
+    phw: Math.max(o.phw || 7, RACE_TOWN.hw),
+    lift: o.lift || 0.05,
+    roads: [],
+    us: [],
+    vs: [],
+    hoods: []
+  };
+  city.toL = (x, z) => [x - cx, z - cz];
+  city.toW = (u, v) => [cx + u, cz + v];
+  city.R = R;
+  city.insL = (u, v, m) => Math.hypot(u, v) < R(Math.atan2(v, u)) - (m || 0);
+  city.ins = (x, z, m) => sdO(x, z) > (m || 0);
+  city.sd = sdO;
+  let rmax = 0;
+  for (let k = 0; k < 64; k++) rmax = Math.max(rmax, R((k * TAU) / 64));
+  /* the avenue: where its line leaves the outline on both sides */
+  const aEnd = sg => {
+    let t0 = 0,
+      t1 = rmax + 50;
+    const p = t => [cx + an[0] * aoff + ad[0] * t * sg, cz + an[1] * aoff + ad[1] * t * sg];
+    for (let k = 0; k < 30; k++) {
+      const m = (t0 + t1) / 2;
+      if (sdO(...p(m)) > 0) t0 = m;
+      else t1 = m;
+    }
+    return p((t0 + t1) / 2);
+  };
+  const a0 = aEnd(-1),
+    a1 = aEnd(1),
+    aL = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]),
+    aN = Math.max(2, Math.ceil(aL / 30)),
+    AP = [];
+  for (let q = 0; q <= aN; q++) AP.push([lerp(a0[0], a1[0], q / aN), lerp(a0[1], a1[1], q / aN)]);
+  /* a world point is in neighbourhood k (side +1 / -1) at least m metres inside (the avenue counts its own width) */
+  const inHood = (sg, x, z, m) => sdO(x, z) > m && sg * side(x, z) > (m > 0 ? m + (A.hw - city.phw) : 0);
+  const P = [];
+  let idx = 0;
+  (o.hoods || []).forEach((H, k) => {
+    const sg = k ? -1 : 1,
+      cs = Math.cos(H.ang),
+      sn = Math.sin(H.ang),
+      wa = H.warp == null ? 8 : H.warp,
+      wk = TAU / (H.wl || 520),
+      ph = [0, 1, 2, 3].map(() => rng() * TAU);
+    const ox = cx + an[0] * sg * (H.on || 40) + ad[0] * (H.oa || 0),
+      oz =
+        cz +
+        an[1] * sg * (H.on || 40) +
+        ad[1] * (H.oa || 0); /* the grid's origin: inside its own side, so no street lies along the avenue */
+    const warp = (u, v) => [
+      wa * Math.sin(v * wk + ph[0]) + wa * 0.3 * Math.sin((u + v) * wk * 1.5 + ph[1]),
+      wa * Math.sin(u * wk * 1.1 + ph[2]) + wa * 0.3 * Math.sin((u - v) * wk * 1.3 + ph[3])
+    ];
+    const toW = (u, v) => {
+      const w = warp(u, v),
+        a = u + w[0],
+        b = v + w[1];
+      return [ox + a * cs - b * sn, oz + a * sn + b * cs];
+    };
+    const toL = (x, z) => {
+      const a = (x - ox) * cs + (z - oz) * sn,
+        b = -(x - ox) * sn + (z - oz) * cs;
+      let u = a,
+        v = b;
+      for (let q = 0; q < 4; q++) {
+        const w = warp(u, v);
+        u = a - w[0];
+        v = b - w[1];
+      }
+      return [u, v];
+    };
+    const spread = d => {
+      const L = [0];
+      for (const s of [1, -1]) {
+        let p = 0;
+        for (;;) {
+          p += d * (0.88 + rng() * 0.24);
+          if (p > rmax * 1.5) break;
+          L.push(s * p);
+        }
+      }
+      return L.sort((a, b) => a - b);
+    };
+    const g = {
+      id: id + (k ? 'b' : 'a'),
+      city: id,
+      kind: o.kind,
+      theme,
+      organic: 1,
+      ang: H.ang,
+      cs,
+      sn,
+      toW,
+      toL,
+      hw: city.hw,
+      phw: city.phw,
+      lift: city.lift,
+      roads: [],
+      us: spread(H.du * RACE_TOWN.kCity),
+      vs: spread(H.dv * RACE_TOWN.kCity)
+    };
+    g.insL = (u, v, m) => {
+      const w = toW(u, v);
+      return inHood(sg, w[0], w[1], m || 0);
+    };
+    g.R = null;
+    g.rrL = (u, v) => {
+      const w = toW(u, v);
+      return Math.hypot(w[0] - cx, w[1] - cz) / R(Math.atan2(w[1] - cz, w[0] - cx));
+    };
+    g.us = g.us.filter(u => {
+      for (let t = -rmax * 1.6; t < rmax * 1.6; t += 20) if (g.insL(u, t, 0)) return true;
+      return false;
+    });
+    g.vs = g.vs.filter(v => {
+      for (let t = -rmax * 1.6; t < rmax * 1.6; t += 20) if (g.insL(t, v, 0)) return true;
+      return false;
+    });
+    const pieces = (fam, c) => {
+      const pt = t => (fam ? [t, c] : [c, t]),
+        inn = t => g.insL(...pt(t), 0),
+        out = [];
+      let a = null;
+      const st = 3,
+        L = rmax * 1.6;
+      const edge = (t0, t1) => {
+        const i0 = inn(t0);
+        for (let q = 0; q < 24; q++) {
+          const m = (t0 + t1) / 2;
+          if (inn(m) === i0) t0 = m;
+          else t1 = m;
+        }
+        return (t0 + t1) / 2;
+      };
+      for (let t = -L; t <= L; t += st) {
+        const i = inn(t);
+        if (i && a == null) a = edge(t - st, t);
+        if (!i && a != null) {
+          out.push([a, edge(t - st, t)]);
+          a = null;
+        }
+      }
+      return out;
+    };
+    const SP = [];
+    g.us.forEach((u, i) => {
+      for (const [p0, p1] of pieces(0, u)) SP.push({g, fam: 0, c: u, a0: p0, a1: p1, e0: 1, e1: 1, tag: 'u' + i});
+    });
+    g.vs.forEach((v, j) => {
+      for (const [p0, p1] of pieces(1, v)) SP.push({g, fam: 1, c: v, a0: p0, a1: p1, e0: 1, e1: 1, tag: 'v' + j});
+    });
+    g.SP = SP;
+    g.sg = sg;
+    city.hoods.push(g);
+    P.push(...SP);
+  });
+  const ptL = (S, t) => (S.fam ? [t, S.c] : [S.c, t]),
+    wAt = (S, t) => S.g.toW(...ptL(S, t));
+  /* how squarely an end meets what it ends on (the avenue or the edge): |sin| of the angle between them, 0 = square */
+  const slant = (S, t) => {
+    const p = wAt(S, t),
+      q = wAt(S, t + (S.a1 > t ? -1 : 1)),
+      tx = p[0] - q[0],
+      tz = p[1] - q[1],
+      tl = Math.hypot(tx, tz) || 1;
+    let nx, nz;
+    if (Math.abs(side(...p)) < 2) {
+      nx = an[0];
+      nz = an[1];
+    } else {
+      nx = sdO(p[0] + 1, p[1]) - sdO(p[0] - 1, p[1]);
+      nz = sdO(p[0], p[1] + 1) - sdO(p[0], p[1] - 1);
+    }
+    const nl = Math.hypot(nx, nz) || 1,
+      c = (tx * nx + tz * nz) / tl / nl;
+    return Math.sqrt(Math.max(0, 1 - c * c));
+  };
+  const covers = (Q, t, m) => t > Q.a0 + m && t < Q.a1 - m;
+  const trim = (S, end) => {
+    let best = null;
+    for (const Q of S.g.SP) {
+      if (Q.dead || Q.fam == S.fam || !covers(Q, S.c, 22)) continue;
+      const t = Q.c;
+      if (t <= S.a0 + 1 || t >= S.a1 - 1) continue;
+      const d = end ? S.a1 - t : t - S.a0;
+      if (d > 0 && (best == null || d < best.d)) best = {t, d};
+    }
+    if (!best) {
+      S.dead = 1;
+      return;
+    }
+    if (end) {
+      S.a1 = best.t;
+      S.e1 = 0;
+    } else {
+      S.a0 = best.t;
+      S.e0 = 0;
+    }
+    if (S.a1 - S.a0 < 40) S.dead = 1;
+  };
+  for (const S of P)
+    for (const end of [0, 1]) {
+      if (S.dead) break;
+      if ((end ? S.e1 : S.e0) && slant(S, end ? S.a1 : S.a0) > 0.68) trim(S, end);
+    }
+  /* mouths on the avenue or the edge closer than 36 m (ends from the two sides of the avenue within 4 m of each other make one crossroads: kept) */
+  /* (two ends on the avenue from its two sides 4-22 m apart: the worse one bends its last stretch to meet the other, one crossroads) */
+  for (let it = 0; it < 4; it++) {
+    const M = [];
+    for (const S of P)
+      if (!S.dead)
+        for (const end of [0, 1])
+          if (end ? S.e1 : S.e0) {
+            const t = end ? S.a1 : S.a0,
+              sn_ = S['snap' + end],
+              w = sn_ || wAt(S, t);
+            M.push({S, end, x: w[0], z: w[1], sl: slant(S, t), av: Math.abs(side(w[0], w[1])) < 2, sn: !!sn_});
+          }
+    for (const p of [a0, a1]) M.push({S: null, x: p[0], z: p[1], sl: 0});
+    let ch = 0;
+    for (let a = 0; a < M.length; a++)
+      for (let b = a + 1; b < M.length; b++) {
+        const P1 = M[a],
+          P2 = M[b];
+        if (P1.S && P1.S === P2.S) continue;
+        if ((P1.S && P1.S.dead) || (P2.S && P2.S.dead)) continue;
+        const d = Math.hypot(P1.x - P2.x, P1.z - P2.z);
+        if (d > 36) continue;
+        if (d < 4 && P1.S && P2.S && P1.S.g !== P2.S.g) continue;
+        if (d <= 22 && P1.S && P2.S && P1.S.g !== P2.S.g && P1.av && P2.av && !P1.sn && !P2.sn) {
+          const k = P1.sl > P2.sl ? P1 : P2,
+            o2 = k === P1 ? P2 : P1;
+          k.S['snap' + k.end] = [o2.x, o2.z];
+          k.sn = 1;
+          ch = 1;
+          continue;
+        }
+        const k = !P1.S ? P2 : !P2.S ? P1 : P1.sl > P2.sl ? P1 : P2;
+        if (k.end ? k.S.e1 : k.S.e0) {
+          trim(k.S, k.end);
+          ch = 1;
+        }
+      }
+    if (!ch) break;
+  }
+  for (const S of P) {
+    if (S.dead) continue;
+    for (const end of [0, 1]) {
+      if (S.dead || !(end ? S.e1 : S.e0)) continue;
+      const te = end ? S.a1 : S.a0;
+      if (S.g.SP.some(Q => !Q.dead && Q.fam != S.fam && covers(Q, S.c, 0) && Math.abs(Q.c - te) < 40 && Q.c > S.a0 && Q.c < S.a1))
+        trim(S, end);
+    }
+  } /* (short stubs, as in the towns) */
+  for (const S of P) {
+    if (S.dead) continue;
+    for (const end of [0, 1]) {
+      if (!(end ? S.e1 : S.e0)) continue;
+      const te = end ? S.a1 : S.a0;
+      for (const Q of S.g.SP) {
+        if (Q.dead || Q.fam == S.fam || Math.abs(Q.c - te) >= 40) continue;
+        for (const qe of [0, 1]) if (!Q.dead && !(qe ? Q.e1 : Q.e0) && Math.abs((qe ? Q.a1 : Q.a0) - S.c) < 0.01) trim(Q, qe);
+      }
+    }
+  }
+  for (let it = 0; it < 4; it++) {
+    let ch = 0;
+    for (const S of P) {
+      if (S.dead) continue;
+      for (const end of [0, 1]) {
+        if (S.dead || (end ? S.e1 : S.e0)) continue;
+        const t = end ? S.a1 : S.a0;
+        if (!S.g.SP.some(Q => !Q.dead && Q.fam != S.fam && Math.abs(Q.c - t) < 0.01 && covers(Q, S.c, 20))) {
+          trim(S, end);
+          ch = 1;
+        }
+      }
+    }
+    if (!ch) break;
+  }
+  /* build: the edge street, the avenue, the streets */
+  const OP = [];
+  for (let k = 0; k < 72; k++) {
+    const th = (k * TAU) / 72,
+      r = R(th);
+    OP.push([cx + r * Math.cos(th), cz + r * Math.sin(th)]);
+  }
+  const per = buildRoad({
+    id: id + 'p',
+    closed: 1,
+    hw: city.phw,
+    lanes: 2,
+    style: 3,
+    city: 1,
+    cityField: 1,
+    lift: city.lift + 0.005,
+    pts: OP
+  });
+  for (let i = 0; i < per.n; i += 3) cityEnds.push([per.X[i], per.Z[i], per.id]);
+  const av = buildRoad({
+    id: id + 'm',
+    hw: A.hw,
+    lanes: 2,
+    style: A.style == null ? 4 : A.style,
+    city: 1,
+    cityField: 1,
+    lift: city.lift + 0.003,
+    pts: AP
+  });
+  cityEnds.push([av.X[0], av.Z[0], av.id], [av.X[av.n - 1], av.Z[av.n - 1], av.id]);
+  city.roads.push(av);
+  city.av = av;
+  for (const g of city.hoods) {
+    g.pieces = g.SP.filter(S => !S.dead);
+    for (const S of g.pieces) {
+      const L = S.a1 - S.a0,
+        k = Math.max(2, Math.ceil(L / 25)),
+        pts = [];
+      for (let q = 0; q <= k; q++) pts.push(g.toW(...ptL(S, S.a0 + (L * q) / k)));
+      if (S.snap0) pts[0] = S.snap0;
+      if (S.snap1) pts[k] = S.snap1;
+      const r = buildRoad({
+        id: g.id + S.tag + (g.SP.filter(Q => Q.tag == S.tag && !Q.dead).length > 1 ? '~' + Math.round(S.a0) : ''),
+        hw: city.hw,
+        lanes: 1,
+        style: 3,
+        city: 1,
+        smooth: 60,
+        grade: 0.26,
+        lift: city.lift + idx++ * 0.0004,
+        cityField: 1,
+        pts
+      });
+      S.r = r;
+      g.roads.push(r);
+      city.roads.push(r);
+      cityEnds.push([r.X[0], r.Z[0], r.id], [r.X[r.n - 1], r.Z[r.n - 1], r.id]);
+    }
+  }
+  city.hoods[0].roads.push(av); /* (the avenue's palms and lamps come with the first neighbourhood) */
+  {
+    let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9;
+    for (let i = 0; i < per.n; i++) {
+      x0 = Math.min(x0, per.X[i]);
+      x1 = Math.max(x1, per.X[i]);
+      z0 = Math.min(z0, per.Z[i]);
+      z1 = Math.max(z1, per.Z[i]);
+    }
+    B.x0 = x0;
+    B.x1 = x1;
+    B.z0 = z0;
+    B.z1 = z1;
+  }
+  city.box = B;
+  city.per = per;
+  for (const g of city.hoods) {
+    g.box = B;
+    g.per = per;
+  }
+  const zn = ZONES.find(q => q.b === B);
+  if (zn) zn.shape = city;
+  /* the gates: the avenue's ends and every street end on the edge */
+  city.pieces = [];
+  for (const g of city.hoods) for (const S of g.pieces) if (S.e0 || S.e1) city.pieces.push({main: 1, r: S.r, e0: S.e0, e1: S.e1, edge: 1});
+  city.pieces.push({main: 1, r: av, e0: 1, e1: 1, edge: 1});
+  for (const g of city.hoods) GRIDS.push(g);
+  GRIDS.push(city);
+  cityLand();
+  return city;
+}
+/* (batch 115) RACING BENDS. The owner: the towns were boxy and neighbourhood-like, they should be built for racing. At every corner where two town streets meet
+   at something like a right angle (55 to 125 degrees), a sweeping bend is cut across the corner: a curve from one street to the other, tangent to both, starting
+   up to 75 m before the junction (at most 42 % of the way to the next junction), so the turn can be taken at speed (a 50 m radius is about 50 mph flat out, the
+   square corner about 22 mph). A bend is only laid where it fits: clear of every other road, of the safehouses, not steeper than 18 %. It shares the town's height
+   field, so it meets both streets flush; the buildings keep off it like any road (so the corner lot is cut back); it gets no square of its own (findPlazas). */
+function racingBends() {
+  const town = r => r.city && r.def && r.def.cityField && r.style != 2 && r.style != 5 && r.style != 1 && r.style != 4 && !r.def.bend /* not off a divided road: the bend would start on its median */,
+    RS = ROADS.filter(town),
+    D2R = Math.PI / 180,
+    meets = [],
+    onRoad = new Map();
+  RS.forEach(r => onRoad.set(r, []));
+  /* a point and the unit direction along road r at distance s (closed roads wrap) */
+  const at = (r, s) => {
+    if (r.closed) s = ((s % r.len) + r.len) % r.len;
+    else s = Math.max(0, Math.min(r.len, s));
+    let lo = 0,
+      hi = r.n - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (r.S[m] <= s) lo = m;
+      else hi = m;
+    }
+    let i = lo,
+      j = r.closed && s >= r.S[r.n - 1] ? 0 : Math.min(r.n - 1, lo + 1);
+    if (s >= r.S[r.n - 1]) i = r.n - 1;
+    const ex = r.X[j] - r.X[i],
+      ez = r.Z[j] - r.Z[i],
+      l = Math.hypot(ex, ez);
+    if (l < 1e-6) {
+      const a = Math.max(0, i - 1),
+        b = Math.min(r.n - 1, i + 1),
+        fx = r.X[b] - r.X[a],
+        fz = r.Z[b] - r.Z[a],
+        fl = Math.hypot(fx, fz) || 1;
+      return [r.X[i], r.Z[i], fx / fl, fz / fl];
+    }
+    const t = Math.max(0, Math.min(1, (s - r.S[i]) / l));
+    return [r.X[i] + ex * t, r.Z[i] + ez * t, ex / l, ez / l];
+  };
+  const addMeet = (x, z, arms) => {
+    for (const m of meets)
+      if (Math.hypot(m.x - x, m.z - z) < 8) {
+        for (const a of arms) if (!m.arms.some(b => b.r === a.r && b.d === a.d && Math.abs(b.s - a.s) < 12)) m.arms.push(a);
+        return;
+      }
+    meets.push({x, z, arms: arms.slice()});
+  };
+  const armsOf = (r, s) => {
+    const out = [];
+    if (r.closed || s < r.len - 4) out.push({r, s, d: 1});
+    if (r.closed || s > 4) out.push({r, s, d: -1});
+    return out;
+  };
+  /* (1) two town streets crossing */
+  const sc = 64,
+    SG = new Map();
+  RS.forEach((r, ri) => {
+    const c = r.closed ? r.n : r.n - 1;
+    for (let i = 0; i < c; i++) {
+      const j = (i + 1) % r.n;
+      for (let a = Math.floor(Math.min(r.X[i], r.X[j]) / sc); a <= Math.floor(Math.max(r.X[i], r.X[j]) / sc); a++)
+        for (let b = Math.floor(Math.min(r.Z[i], r.Z[j]) / sc); b <= Math.floor(Math.max(r.Z[i], r.Z[j]) / sc); b++) {
+          const k = a * 100000 + b;
+          let L = SG.get(k);
+          if (!L) SG.set(k, (L = []));
+          L.push(ri, i);
+        }
+    }
+  });
+  const seenX = new Set();
+  for (const L of SG.values())
+    for (let p = 0; p < L.length; p += 2)
+      for (let q = p + 2; q < L.length; q += 2) {
+        if (L[p] === L[q]) continue;
+        const A = RS[L[p]],
+          B = RS[L[q]],
+          ia = L[p + 1],
+          ib = L[q + 1],
+          key = L[p] + ':' + ia + ':' + L[q] + ':' + ib;
+        if (seenX.has(key)) continue;
+        seenX.add(key);
+        const ja = (ia + 1) % A.n,
+          jb = (ib + 1) % B.n,
+          h = segX(A.X[ia], A.Z[ia], A.X[ja], A.Z[ja], B.X[ib], B.Z[ib], B.X[jb], B.Z[jb]);
+        if (!h || Math.abs(A.Y[ia] - B.Y[ib]) > 2) continue;
+        const sa = A.S[ia] + Math.hypot(h[0] - A.X[ia], h[1] - A.Z[ia]),
+          sb = B.S[ib] + Math.hypot(h[0] - B.X[ib], h[1] - B.Z[ib]);
+        addMeet(h[0], h[1], armsOf(A, sa).concat(armsOf(B, sb)));
+      }
+  /* (2) a street ending on a street */
+  for (const r of RS) {
+    if (r.closed) continue;
+    for (const e of [0, 1]) {
+      const ie = e ? r.n - 1 : 0,
+        x = r.X[ie],
+        z = r.Z[ie];
+      let best = null;
+      for (const o of RS) {
+        if (o === r) continue;
+        const c = o.closed ? o.n : o.n - 1;
+        for (let k = 0; k < c; k++) {
+          const j = (k + 1) % o.n,
+            ex = o.X[j] - o.X[k],
+            ez = o.Z[j] - o.Z[k],
+            l2 = ex * ex + ez * ez || 1;
+          let t = ((x - o.X[k]) * ex + (z - o.Z[k]) * ez) / l2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const px = o.X[k] + ex * t,
+            pz = o.Z[k] + ez * t,
+            dd = Math.hypot(x - px, z - pz);
+          if (dd > o.hw + 3 || Math.abs(o.Y[k] - r.Y[ie]) > 2) continue;
+          if (!best || dd < best.dd) best = {dd, o, s: o.S[k] + Math.sqrt(l2) * t, px, pz};
+        }
+      }
+      if (best) addMeet(best.px, best.pz, armsOf(best.o, best.s).concat([{r, s: e ? r.len : 0, d: e ? -1 : 1}]));
+    }
+  }
+  for (const m of meets) for (const a of m.arms) onRoad.get(a.r).push(a.s);
+  /* how far along an arm until the next meeting (or the street's end) */
+  const room = a => {
+    let best = a.r.closed ? a.r.len : a.d > 0 ? a.r.len - a.s : a.s;
+    for (const s of onRoad.get(a.r)) {
+      let d = (s - a.s) * a.d;
+      if (a.r.closed) d = ((d % a.r.len) + a.r.len) % a.r.len;
+      if (d > 6 && d < best) best = d;
+    }
+    return best;
+  };
+  /* everything a bend must keep clear of: a grid of every road's segments */
+  const OG = new Map(),
+    og = 32;
+  const ogAdd = r => {
+      const c = r.closed ? r.n : r.n - 1;
+      for (let i = 0; i < c; i++) {
+        const j = (i + 1) % r.n;
+        for (let a = Math.floor(Math.min(r.X[i], r.X[j]) / og); a <= Math.floor(Math.max(r.X[i], r.X[j]) / og); a++)
+          for (let b = Math.floor(Math.min(r.Z[i], r.Z[j]) / og); b <= Math.floor(Math.max(r.Z[i], r.Z[j]) / og); b++) {
+            const k = a * 100000 + b;
+            let L = OG.get(k);
+            if (!L) OG.set(k, (L = []));
+            L.push(r, i);
+          }
+      }
+    };
+  for (const r of ROADS) ogAdd(r);
+  const clearOf = (x, z, hw, skip, nearEnd) => {
+    const a0 = Math.floor((x - 30) / og),
+      a1 = Math.floor((x + 30) / og),
+      b0 = Math.floor((z - 30) / og),
+      b1 = Math.floor((z + 30) / og);
+    for (let a = a0; a <= a1; a++)
+      for (let b = b0; b <= b1; b++) {
+        const L = OG.get(a * 100000 + b);
+        if (!L) continue;
+        for (let p = 0; p < L.length; p += 2) {
+          const o = L[p];
+          if (skip.includes(o) || (nearEnd && o.def && o.def.bend)) continue;
+          const i = L[p + 1],
+            j = (i + 1) % o.n,
+            ex = o.X[j] - o.X[i],
+            ez = o.Z[j] - o.Z[i],
+            l2 = ex * ex + ez * ez || 1;
+          let t = ((x - o.X[i]) * ex + (z - o.Z[i]) * ez) / l2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          if (Math.hypot(x - o.X[i] - ex * t, z - o.Z[i] - ez * t) < hw + o.hw + 1.5) return false;
+        }
+      }
+    return true;
+  };
+  /* the distance to road r's centre-line and the height of its surface beside it, at (x, z) (its cross-fall included) */
+  clearOf.under = (r, x, z) => {
+    let bd = 1e18,
+      by = 0;
+    const c = r.closed ? r.n : r.n - 1;
+    for (let i = 0; i < c; i++) {
+      const j = (i + 1) % r.n,
+        ex = r.X[j] - r.X[i],
+        ez = r.Z[j] - r.Z[i],
+        l2 = ex * ex + ez * ez || 1;
+      let t = ((x - r.X[i]) * ex + (z - r.Z[i]) * ez) / l2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const d = (x - r.X[i] - ex * t) ** 2 + (z - r.Z[i] - ez * t) ** 2;
+      if (d < bd) {
+        bd = d;
+        const lat = ((x - r.X[i]) * -ez + (z - r.Z[i]) * ex) / Math.sqrt(l2);
+        by = r.Y[i] + (r.Y[j] - r.Y[i]) * t + (r.cf ? Math.max(-r.hw, Math.min(r.hw, lat)) * (r.cf[i] + (r.cf[j] - r.cf[i]) * t) : 0);
+      }
+    }
+    return [Math.sqrt(bd), by];
+  };
+  const made = [];
+  let nb = 0;
+  for (const m of meets) {
+    if (m.arms.length < 2) continue;
+    for (const a of m.arms) {
+      const p = at(a.r, a.s + a.d * 8);
+      a.ang = Math.atan2(p[1] - m.z, p[0] - m.x);
+      a.room = room(a);
+    }
+    m.arms.sort((a, b) => a.ang - b.ang);
+    const N = m.arms.length;
+    for (let q = 0; q < N; q++) {
+      const a1 = m.arms[q],
+        a2 = m.arms[(q + 1) % N];
+      if (a1.r === a2.r || N < 2) continue;
+      let phi = a2.ang - a1.ang;
+      if (phi < 0) phi += 2 * Math.PI;
+      if (phi < 55 * D2R || phi > 125 * D2R) continue;
+      const tn = Math.tan((Math.PI - phi) / 2),
+        tmax = Math.min(0.42 * Math.min(a1.room, a2.room), 75, 95 * tn),
+        tmin = 28 * tn;
+      if (tmax < tmin) continue;
+      const t = tmax,
+        P1 = at(a1.r, a1.s + a1.d * t),
+        P2 = at(a2.r, a2.s + a2.d * t),
+        u1x = -P1[2] * a1.d,
+        u1z = -P1[3] * a1.d /* heading in along arm 1 (towards the junction) */,
+        u2x = P2[2] * a2.d,
+        u2z = P2[3] * a2.d /* heading out along arm 2 */;
+      const turn = Math.acos(Math.max(-1, Math.min(1, u1x * u2x + u1z * u2z))),
+        chord = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]),
+        R = chord / (2 * Math.sin(Math.max(0.2, turn) / 2)),
+        h = (4 / 3) * Math.tan(turn / 4) * R;
+      if (!(turn > 0.6 && turn < 2.3) || R < 26) continue;
+      const hw = Math.min(8, a1.r.hw, a2.r.hw),
+        pts = [],
+        K = Math.max(6, Math.ceil((R * turn) / 6));
+      for (let k = 0; k <= K; k++) {
+        const u = k / K,
+          v = 1 - u,
+          c0 = v * v * v,
+          c1 = 3 * v * v * u,
+          c2 = 3 * v * u * u,
+          c3 = u * u * u;
+        pts.push([
+          c0 * P1[0] + c1 * (P1[0] + u1x * h) + c2 * (P2[0] - u2x * h) + c3 * P2[0],
+          c0 * P1[1] + c1 * (P1[1] + u1z * h) + c2 * (P2[1] - u2z * h) + c3 * P2[1]
+        ]);
+      }
+      /* clear of every other road (the bends sharing its ends excepted near those ends), of safehouses, and not too steep */
+      let ok = true,
+        ymax = 0;
+      for (let k = 0; k <= K && ok; k++) {
+        const [x, z] = pts[k],
+          ne = Math.min(Math.hypot(x - P1[0], z - P1[1]), Math.hypot(x - P2[0], z - P2[1])) < hw * 2 + 6;
+        if (!clearOf(x, z, hw, [a1.r, a2.r], ne)) ok = false;
+        else if (SAFEHOUSES.some(sh => Math.hypot(sh.x - x, sh.z - z) < 22 + hw)) ok = false;
+        /* the middle of the bend must leave both streets (else it is a ribbon along one of them) */
+        if (k == K >> 1) {
+          const dm = Math.min(Math.hypot(x - m.x, z - m.z));
+          if (dm < hw * 2 + 2) ok = false;
+        }
+      }
+      if (!ok) continue;
+      const r = buildRoad({
+        id: a1.r.id + '_b' + nb++,
+        hw,
+        lanes: 1,
+        style: 3,
+        city: 1,
+        cityField: 1,
+        smooth: 30,
+        grade: 0.26,
+        bend: 1,
+        from: a1.r.id,
+        to: a2.r.id,
+        lift: Math.min(a1.r.lift, a2.r.lift) - 0.002,
+        pts
+      }, true);
+      /* its heights (the town's, pulled to each street's surface at its ends): where it still lies on one of its streets it must be flush with it, and nowhere steeper than 18 % */
+      for (let i = 0; i < r.n && ok; i++) {
+        const a = Math.max(0, i - 1),
+          b = Math.min(r.n - 1, i + 1),
+          tl = Math.hypot(r.X[b] - r.X[a], r.Z[b] - r.Z[a]) || 1,
+          nx = -(r.Z[b] - r.Z[a]) / tl,
+          nz = (r.X[b] - r.X[a]) / tl;
+        for (const lat of [-hw, -hw / 2, 0, hw / 2, hw]) {
+          const x = r.X[i] + nx * lat,
+            z = r.Z[i] + nz * lat,
+            y = r.Y[i] + lat * (r.cf ? r.cf[i] : 0);
+          for (const pr of [a1.r, a2.r]) {
+            const u = clearOf.under(pr, x, z);
+            if (u[0] < pr.hw + 0.5 && Math.abs(u[1] - y) > 0.3) ok = false;
+          }
+        }
+        if (i) ymax = Math.max(ymax, Math.abs(r.Y[i] - r.Y[i - 1]) / (r.S[i] - r.S[i - 1] || 1));
+      }
+      if (!ok || ymax > 0.18) {
+        nb--;
+        continue;
+      }
+      ROADS.push(r);
+      made.push(r);
+      ogAdd(r);
+    }
+  }
+  return made;
+}
