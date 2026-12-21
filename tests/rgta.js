@@ -66,6 +66,8 @@ const L=require('./rlib.js');
   await T.page.screenshot({path:L.SP+'/shots/gta_people.png'});
   await T.ev(()=>{gtaHelpOpen()});await T.page.screenshot({path:L.SP+'/shots/gta_help.png'});await T.ev(()=>{document.getElementById('gtah').style.display='none'});
   console.log('shots in',L.SP+'/shots');
+  const M=await T.ev(()=>({nv:HUM.NV,ni:HUM.NI,v:new Set(Array.from({length:40},()=>{const l=HUM.look(()=>Math.random());return JSON.stringify(l.st)+l.pal.map(c=>c.join()).join()})).size}));
+  ok(M.nv>1000&&M.nv*34<65536&&M.v>20,'10 person mesh: '+M.nv+' vertices, '+M.v+' of 40 random people look different');
   ok(T.errs.length==0,'9 no page errors'+(T.errs.length?': '+T.errs.slice(0,3).join(' | '):''));
   await T.close();process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

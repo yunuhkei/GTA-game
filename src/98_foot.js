@@ -587,28 +587,37 @@ const GTA = (() => {
       sp = FOOT.sp;
     const cyc = HUM.lerp(1.4, 4.2, HUM.clamp((sp - 1) / 5.5, 0, 1));
     FOOT.ph += ((Math.PI * 2 * sp) / cyc) * dt;
-    Object.assign(po, HUM.newPose());
-    HUM.gait(po, sp, FOOT.ph);
+    /* the target pose is built fresh each frame, then the shown pose eases toward it so starts, stops, crouches and landings blend instead of snapping */
+    const tp = HUM.newPose();
+    HUM.gait(tp, sp, FOOT.ph);
     const f = HUM.clamp(sp / 0.9, 0, 1);
-    for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist']) po[q] *= f;
-    HUM.idle(po, FOOT.t);
-    if (FOOT.crouch > 0.01) HUM.crouch(po, FOOT.crouch);
-    if (!FOOT.gr) HUM.air(po, HUM.clamp(Math.abs(FOOT.vy) < 5 ? 1 : 0.7, 0, 1), FOOT.vy > 0);
-    if (FOOT.landT > 0) HUM.crouch(po, 0.6 * (FOOT.landT / 0.18));
+    for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist', 'torsoY', 'pelvY']) tp[q] *= f;
+    /* lean into turns: the body tips toward the inside of the corner, more the faster you go */
+    const yr = FOOT._py === undefined ? 0 : angd_(FOOT.yaw, FOOT._py) / Math.max(dt, 1e-4);
+    FOOT._py = FOOT.yaw;
+    FOOT._yr = (FOOT._yr || 0) + (yr - (FOOT._yr || 0)) * Math.min(1, dt * 8);
+    tp.roll = HUM.clamp(-FOOT._yr * sp * 0.018, -0.16, 0.16);
+    HUM.idle(tp, FOOT.t);
+    if (FOOT.crouch > 0.01) HUM.crouch(tp, FOOT.crouch);
+    if (!FOOT.gr) HUM.air(tp, HUM.clamp(Math.abs(FOOT.vy) < 5 ? 1 : 0.7, 0, 1), FOOT.vy > 0);
+    if (FOOT.landT > 0) HUM.crouch(tp, 0.6 * (FOOT.landT / 0.18));
     if (FOOT.punchT > 0) {
       const e = Math.sin((1 - FOOT.punchT / 0.3) * Math.PI);
-      po.shR = 1.55 * e;
-      po.elR = 0.15;
-      po.shL = -0.5 * e;
-      po.elL = 1.2;
-      po.twist += 0.5 * e;
+      tp.shR = 1.55 * e;
+      tp.elR = 0.15;
+      tp.shL = -0.5 * e;
+      tp.elL = 1.2;
+      tp.twist += 0.5 * e;
     }
     if (FOOT.jack) {
       const e = Math.min(1, FOOT.jack.t / 0.3);
-      po.shR = 1.25 * e;
-      po.elR = 0.5;
-      po.lean += 0.15 * e;
+      tp.shR = 1.25 * e;
+      tp.elR = 0.5;
+      tp.lean += 0.15 * e;
     }
+    /* ease the shown pose toward the target: fast enough to stay snappy, slow enough that nothing pops */
+    const ek = Math.min(1, dt * (FOOT.punchT > 0 || FOOT.jack ? 40 : 28));
+    for (const q in tp) po[q] += (tp[q] - po[q]) * ek;
     /* mirror onto the car record so police, traffic and the map see you where you stand */
     C.px = C.x;
     C.py = C.y;
@@ -726,11 +735,18 @@ const GTA = (() => {
     try {
       const items = [],
         a = R.alpha;
-      if (FOOT.on) items.push({x: FOOT.x, y: FOOT.y, z: FOOT.z, yaw: FOOT.yaw, scale: 0.97, width: 1, pal: HERO.pal, pose: FOOT.pose});
+      if (FOOT.on) items.push({x: FOOT.x, y: FOOT.y, z: FOOT.z, yaw: FOOT.yaw, scale: 0.97, width: 1, pal: HERO.pal, st: HERO.st, pose: FOOT.pose});
+      /* only people that are in view and near, nearest first, at most 14 (phone triangle budget: each person is about 2.3k triangles) */
+      const vis = [];
       for (const p of GT.peds) {
-        if (items.length >= HUM.MAXP) break;
-        if ((p.x - R.cx) ** 2 + (p.z - R.cz) ** 2 > 110 * 110 || !M4.sphereIn(R.PL, p.x, p.y + 1, p.z, 1.4)) continue;
-        items.push({x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.L.scale, width: p.L.width, pal: p.L.pal, pose: p.pose});
+        const d2 = (p.x - R.cx) ** 2 + (p.z - R.cz) ** 2;
+        if (d2 > 90 * 90 || !M4.sphereIn(R.PL, p.x, p.y + 1, p.z, 1.4)) continue;
+        vis.push([d2, p]);
+      }
+      vis.sort((u, v) => u[0] - v[0]);
+      for (const [, p] of vis) {
+        if (items.length >= 15 || items.length >= HUM.MAXP) break;
+        items.push({x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.L.scale, width: p.L.width, pal: p.L.pal, st: p.L.st, pose: p.pose});
       }
       HUM.draw(items);
     } catch (e) {
@@ -740,7 +756,7 @@ const GTA = (() => {
       }
     }
   };
-  const HERO = {pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
+  const HERO = {st: {hair: 1, cap: 0, shorts: 0, sleeves: 0}, pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
   /* third-person camera: over the shoulder, never inside a wall */
   const _cam = camStep;
   camStep = function (t, e) {

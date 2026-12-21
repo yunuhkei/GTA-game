@@ -2,70 +2,8 @@
    Each person is posed on the CPU (forward kinematics on 13 body parts), written into a dynamic vertex buffer and drawn with the car shader.
    Colours (skin, hair, top, trousers, shoes) are baked per person into the vertices, so every pedestrian can look different at no extra cost. ===== */
 const HUM = (() => {
-  const SLOT = {skin: 0, hair: 1, top: 2, bottom: 3, shoes: 4, dark: 5};
-  /* ---------- geometry in the rest pose: metres, y up, the person faces -z, +x is their right ---------- */
-  const GV = []; /* per vertex: [x,y,z, nx,ny,nz, slot, part] */
-  const GI = [];
-  const add = (x, y, z, nx, ny, nz, slot, part) => (GV.push([x, y, z, nx, ny, nz, slot, part]), GV.length - 1);
-  function ellipsoid(cx, cy, cz, rx, ry, rz, slot, part, lon, lat) {
-    lon = lon || 10;
-    lat = lat || 6;
-    const base = GV.length;
-    for (let i = 0; i <= lat; i++) {
-      const th = (i / lat) * Math.PI,
-        st = Math.sin(th),
-        ct = Math.cos(th);
-      for (let j = 0; j < lon; j++) {
-        const ph = (j / lon) * Math.PI * 2,
-          cp = Math.cos(ph),
-          sp = Math.sin(ph);
-        let nx = (st * cp) / rx,
-          ny = ct / ry,
-          nz = (st * sp) / rz;
-        const l = Math.hypot(nx, ny, nz) || 1;
-        add(cx + rx * st * cp, cy + ry * ct, cz + rz * st * sp, nx / l, ny / l, nz / l, slot, part);
-      }
-    }
-    for (let i = 0; i < lat; i++)
-      for (let j = 0; j < lon; j++) {
-        const a = base + i * lon + j,
-          b = base + i * lon + ((j + 1) % lon),
-          c = a + lon,
-          d = b + lon;
-        GI.push(a, c, b, b, c, d);
-      }
-  }
-  /* a tapered limb hanging from the origin down to y = -len (or standing up when len < 0), with rounded ends */
-  function tube(r0, r1, len, slot, part, seg, ox, oz, sz) {
-    seg = seg || 8;
-    ox = ox || 0;
-    oz = oz || 0;
-    sz = sz || 1; /* sz squashes the depth (feet, forearms) */
-    const rings = [
-      [0.004, r0 * 0.55, 0.75],
-      [0, r0, 0],
-      [-len, r1, 0],
-      [-len - Math.sign(len || 1) * 0.012, r1 * 0.5, -0.75]
-    ];
-    const base = GV.length;
-    rings.forEach(([y, r, ny]) => {
-      for (let j = 0; j < seg; j++) {
-        const ph = (j / seg) * Math.PI * 2,
-          cp = Math.cos(ph),
-          sp = Math.sin(ph),
-          k = Math.hypot(1, ny);
-        add(ox + r * cp, y, oz + r * sp * sz, cp / k, ny / k, (sp * sz) / k, slot, part);
-      }
-    });
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < seg; j++) {
-        const a = base + i * seg + j,
-          b = base + i * seg + ((j + 1) % seg),
-          c = a + seg,
-          d = b + seg;
-        GI.push(a, c, b, b, c, d);
-      }
-  }
+  /* slots (what colour a vertex takes): sleeveLo is the forearm (a sleeve or bare skin), legLo the lower leg (trousers or shorts) */
+  const SLOT = {skin: 0, hair: 1, top: 2, bottom: 3, shoes: 4, dark: 5, sleeveLo: 6, legLo: 7};
   /* part ids */
   const P = {pelvis: 0, chest: 1, head: 2, uaL: 3, uaR: 4, faL: 5, faR: 6, thL: 7, thR: 8, shL: 9, shR: 10, ftL: 11, ftR: 12, N: 13};
   /* joints: offset from the parent's joint, rest pose */
@@ -83,46 +21,49 @@ const HUM = (() => {
   JT[P.shR] = [0, -0.44, 0, P.thR];
   JT[P.ftL] = [0, -0.4, 0, P.shL];
   JT[P.ftR] = [0, -0.4, 0, P.shR];
-  /* pelvis and hips */
-  ellipsoid(0, 0.03, 0, 0.168, 0.115, 0.108, SLOT.bottom, P.pelvis, 10, 5);
-  /* chest and waist, shoulders broader than hips */
-  ellipsoid(0, 0.07, 0, 0.152, 0.11, 0.098, SLOT.top, P.chest, 10, 5);
-  ellipsoid(0, 0.25, 0, 0.19, 0.25, 0.115, SLOT.top, P.chest, 12, 7);
-  ellipsoid(0, 0.44, 0.0, 0.2, 0.07, 0.1, SLOT.top, P.chest, 10, 4); /* shoulder line */
-  /* neck, head, hair, face */
-  tube(0.05, 0.052, -0.09, SLOT.skin, P.head, 8, 0, 0.0);
-  ellipsoid(0, 0.19, 0, 0.102, 0.125, 0.115, SLOT.skin, P.head, 12, 8);
-  ellipsoid(0, 0.228, 0.028, 0.109, 0.118, 0.117, SLOT.hair, P.head, 12, 7);
-  ellipsoid(-0.04, 0.2, -0.104, 0.014, 0.011, 0.01, SLOT.dark, P.head, 6, 3);
-  ellipsoid(0.04, 0.2, -0.104, 0.014, 0.011, 0.01, SLOT.dark, P.head, 6, 3);
-  ellipsoid(0, 0.165, -0.116, 0.015, 0.02, 0.018, SLOT.skin, P.head, 6, 3); /* nose */
-  /* arms: sleeves, forearms, hands */
-  for (const [u, f, sgn] of [
-    [P.uaL, P.faL, -1],
-    [P.uaR, P.faR, 1]
-  ]) {
-    ellipsoid(0, 0.0, 0, 0.056, 0.056, 0.056, SLOT.top, u, 8, 4);
-    tube(0.045, 0.036, 0.285, SLOT.top, u, 8);
-    tube(0.034, 0.027, 0.255, SLOT.skin, f, 8, 0, 0, 0.95);
-    ellipsoid(0, -0.3, 0, 0.03, 0.048, 0.024, SLOT.skin, f, 8, 4);
-  }
-  /* legs: thighs and shins in trousers, shoes */
-  for (const [t, s, f] of [
-    [P.thL, P.shL, P.ftL],
-    [P.thR, P.shR, P.ftR]
-  ]) {
-    tube(0.083, 0.06, 0.44, SLOT.bottom, t, 9);
-    tube(0.058, 0.042, 0.39, SLOT.bottom, s, 9);
-    ellipsoid(0, -0.035, -0.07, 0.05, 0.042, 0.125, SLOT.shoes, f, 8, 4);
-  }
-  const NV = GV.length,
-    NI = GI.length;
-  const partOf = new Uint8Array(NV),
-    slotOf = new Uint8Array(NV);
-  GV.forEach((v, i) => ((partOf[i] = v[7]), (slotOf[i] = v[6])));
+  /* ---------- the mesh: ONE smooth skinned body built in Blender (tools/blender/human.py -> src/96_humdata.js).
+     Every vertex follows up to two bones, so elbows, knees and hips bend like skin instead of like separate blocks. ---------- */
+  const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const D = HUMDATA,
+    NV = D.n,
+    NI = D.ni;
+  const gpos = new Int16Array(unb64(D.pos).buffer),
+    gnrm = new Int8Array(unb64(D.nrm).buffer),
+    gmeta = unb64(D.meta),
+    GI = new Uint16Array(unb64(D.idx).buffer);
+  const slotOf = new Uint8Array(NV),
+    grpOf = new Uint8Array(NV),
+    bA = new Uint8Array(NV),
+    bB = new Uint8Array(NV),
+    wA = new Float32Array(NV),
+    lpA = new Float32Array(NV * 3),
+    lpB = new Float32Array(NV * 3),
+    gn = new Float32Array(NV * 3);
+  /* joint positions in the rest pose (model space) */
+  const JWR = [];
+  (function () {
+    for (let i = 0; i < P.N; i++) {
+      const t = JT[i],
+        p = t[3] >= 0 ? JWR[t[3]] : [0, 0, 0];
+      JWR[i] = [p[0] + t[0], p[1] + t[1], p[2] + t[2]];
+    }
+    for (let i = 0; i < NV; i++) {
+      slotOf[i] = gmeta[i * 5];
+      grpOf[i] = gmeta[i * 5 + 1];
+      bA[i] = gmeta[i * 5 + 2];
+      bB[i] = gmeta[i * 5 + 3];
+      wA[i] = gmeta[i * 5 + 4] / 255;
+      for (let k = 0; k < 3; k++) {
+        const c = gpos[i * 3 + k] / D.q;
+        lpA[i * 3 + k] = c - JWR[bA[i]][k];
+        lpB[i * 3 + k] = c - JWR[bB[i]][k];
+        gn[i * 3 + k] = gnrm[i * 3 + k] / 127;
+      }
+    }
+  })();
   /* ---------- poses ---------- */
   const newPose = () => ({
-    hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, elL: 0, elR: 0, abd: 0.07, lean: 0, drop: 0, headP: 0, bob: 0, lie: 0, twist: 0
+    hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, elL: 0, elR: 0, abd: 0.07, lean: 0, drop: 0, headP: 0, bob: 0, lie: 0, twist: 0, roll: 0, torsoY: 0, pelvY: 0, headY: 0
   });
   const lerp_ = (a, b, t) => a + (b - a) * t;
   const clamp_ = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -148,6 +89,8 @@ const HUM = (() => {
     po.lean = k * 0.1 + run * 0.1 + clamp_((v - 4.2) / 3, 0, 1) * 0.14;
     po.bob = Math.cos(2 * ph) * (0.006 + 0.026 * run) - 0.004 * run;
     po.twist = s * 0.05 * (1 + run);
+    po.pelvY = -s * (0.05 + 0.1 * run) * k;
+    po.torsoY = s * (0.09 + 0.17 * run) * k;
     po.abd = 0.07 + 0.04 * (1 - k);
   }
   /* crouching: knees and hips folded, body lowered and leaning in */
@@ -183,7 +126,7 @@ const HUM = (() => {
   }
   /* ---------- affine matrices (3x4, row major) ---------- */
   const mk = () => new Float64Array(12);
-  function local(m, jx, jy, jz, ax, az) {
+  function local(m, jx, jy, jz, ax, az, ay) {
     const c = Math.cos(ax),
       s = Math.sin(ax),
       cz = Math.cos(az),
@@ -191,6 +134,17 @@ const HUM = (() => {
     m[0] = cz; m[1] = -sz * c; m[2] = sz * s; m[3] = jx;
     m[4] = sz; m[5] = cz * c; m[6] = -cz * s; m[7] = jy;
     m[8] = 0; m[9] = s; m[10] = c; m[11] = jz;
+    if (ay) {
+      /* turn about the vertical axis of the part: columns 0 and 2 rotate */
+      const cy = Math.cos(ay),
+        sy = Math.sin(ay);
+      for (let r = 0; r < 3; r++) {
+        const a0 = m[4 * r],
+          a2 = m[4 * r + 2];
+        m[4 * r] = a0 * cy - a2 * sy;
+        m[4 * r + 2] = a0 * sy + a2 * cy;
+      }
+    }
   }
   function mul(o, a, b) {
     for (let r = 0; r < 3; r++) {
@@ -223,12 +177,12 @@ const HUM = (() => {
     ROOT[4] = 0; ROOT[5] = cl * sc; ROOT[6] = -sl * sc; ROOT[7] = it.y + (po.lie ? 0.13 * sc : 0);
     ROOT[8] = -sy * sc * w; ROOT[9] = cy * sl * sc; ROOT[10] = cy * cl * sc; ROOT[11] = it.z;
     /* pelvis */
-    local(LOC, 0, JT[P.pelvis][1] - po.drop + po.bob, 0, po.lean * 0.4, 0);
+    local(LOC, 0, JT[P.pelvis][1] - po.drop + po.bob, 0, po.lean * 0.4, po.roll * 0.5, po.pelvY);
     mul(W[P.pelvis], ROOT, LOC);
     /* chest: leans and twists */
-    local(LOC, 0, JT[P.chest][1], 0, po.lean * 0.6, po.twist);
+    local(LOC, 0, JT[P.chest][1], 0, po.lean * 0.6, po.twist + po.roll * 0.5, po.torsoY);
     mul(W[P.chest], W[P.pelvis], LOC);
-    local(LOC, 0, JT[P.head][1], 0, po.headP - po.lean * 0.7, -po.twist * 0.6);
+    local(LOC, 0, JT[P.head][1], 0, po.headP - po.lean * 0.7, -po.twist * 0.6 - po.roll * 0.6, po.headY - po.torsoY - po.pelvY);
     mul(W[P.head], W[P.chest], LOC);
     const arm = (u, f, side, sh, el) => {
       local(LOC, JT[u][0], JT[u][1], 0, sh, side * po.abd);
@@ -276,44 +230,66 @@ const HUM = (() => {
   /* a random look for one person from a seeded generator (rng: () => 0..1) */
   function look(rng) {
     const pick = a => a[(rng() * a.length) | 0];
+    const pal = [pick(SKIN), pick(HAIR), pick(TOPS), pick(BOTT), pick(SHOE), [18, 18, 22]];
+    const r1 = rng(),
+      r2 = rng();
+    /* style (hair, cap, shorts, sleeves) comes from the digits of the two numbers above, so the random stream stays the same length as before */
+    const f = (x, k) => (x * k) % 1;
     return {
-      pal: [pick(SKIN), pick(HAIR), pick(TOPS), pick(BOTT), pick(SHOE), [18, 18, 22]],
-      scale: 0.93 + rng() * 0.1,
-      width: 0.9 + rng() * 0.22
+      pal,
+      scale: 0.93 + r1 * 0.1,
+      width: 0.9 + r2 * 0.22,
+      st: {hair: f(r1, 97) < 0.12 ? 0 : f(r1, 389) < 0.4 ? 2 : 1, cap: f(r2, 211) < 0.16 ? 1 : 0, shorts: f(r2, 811) < 0.2 ? 1 : 0, sleeves: f(r1, 1699) < 0.55 ? 1 : 0}
     };
   }
-  /* write one person into the batch buffer */
+  /* write one person into the batch buffer: smooth skinning of every vertex by its two bones */
+  const HIDE = [0, 1.53, 0];
+  const DEFST = {hair: 1, cap: 0, shorts: 0, sleeves: 1};
   function put(it, k) {
     skeleton(it);
     const s16 = B.s16,
       i8 = B.i8,
       u8 = B.u8,
-      pal = it.pal;
+      pal = it.pal,
+      st = it.st || DEFST;
+    /* per-slot colours for this person */
+    const col = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[5], st.sleeves ? pal[2] : pal[0], st.shorts ? pal[0] : pal[3]];
     const base = k * NV;
     for (let i = 0; i < NV; i++) {
-      const v = GV[i],
-        m = W[partOf[i]];
-      const x = v[0],
-        y = v[1],
-        z = v[2];
-      const wx = m[0] * x + m[1] * y + m[2] * z + m[3] - B.ox,
-        wy = m[4] * x + m[5] * y + m[6] * z + m[7] - B.oy,
-        wz = m[8] * x + m[9] * y + m[10] * z + m[11] - B.oz;
+      const g = grpOf[i];
+      let hide = 0;
+      if (g === 1) hide = st.hair !== 1 || st.cap;
+      else if (g === 2) hide = st.hair !== 2;
+      else if (g >= 3) hide = !st.cap;
+      const ma = W[bA[i]],
+        mb = W[bB[i]],
+        w = wA[i],
+        v = 1 - w,
+        i3 = i * 3;
+      let ax = lpA[i3], ay = lpA[i3 + 1], az = lpA[i3 + 2];
+      let bx = lpB[i3], by = lpB[i3 + 1], bz = lpB[i3 + 2];
+      if (hide) {
+        ax = bx = 0; ay = by = 0; az = bz = 0;
+      }
+      const wx = w * (ma[0] * ax + ma[1] * ay + ma[2] * az + ma[3]) + v * (mb[0] * bx + mb[1] * by + mb[2] * bz + mb[3]) - B.ox,
+        wy = w * (ma[4] * ax + ma[5] * ay + ma[6] * az + ma[7]) + v * (mb[4] * bx + mb[5] * by + mb[6] * bz + mb[7]) - B.oy,
+        wz = w * (ma[8] * ax + ma[9] * ay + ma[10] * az + ma[11]) + v * (mb[8] * bx + mb[9] * by + mb[10] * bz + mb[11]) - B.oz;
       const o = (base + i) * 8;
       s16[o] = Math.round(wx * Q);
       s16[o + 1] = Math.round(wy * Q);
       s16[o + 2] = Math.round(wz * Q);
       s16[o + 3] = 0;
-      const nx = m[0] * v[3] + m[1] * v[4] + m[2] * v[5],
-        ny = m[4] * v[3] + m[5] * v[4] + m[6] * v[5],
-        nz = m[8] * v[3] + m[9] * v[4] + m[10] * v[5];
+      const nx0 = gn[i3], ny0 = gn[i3 + 1], nz0 = gn[i3 + 2];
+      const nx = w * (ma[0] * nx0 + ma[1] * ny0 + ma[2] * nz0) + v * (mb[0] * nx0 + mb[1] * ny0 + mb[2] * nz0),
+        ny = w * (ma[4] * nx0 + ma[5] * ny0 + ma[6] * nz0) + v * (mb[4] * nx0 + mb[5] * ny0 + mb[6] * nz0),
+        nz = w * (ma[8] * nx0 + ma[9] * ny0 + ma[10] * nz0) + v * (mb[8] * nx0 + mb[9] * ny0 + mb[10] * nz0);
       const l = 127 / (Math.hypot(nx, ny, nz) || 1),
         b = (base + i) * 16;
       i8[b + 8] = Math.round(nx * l);
       i8[b + 9] = Math.round(ny * l);
       i8[b + 10] = Math.round(nz * l);
       i8[b + 11] = CGM.rubber;
-      const c = pal[slotOf[i]];
+      const c = col[slotOf[i]];
       u8[b + 12] = c[0];
       u8[b + 13] = c[1];
       u8[b + 14] = c[2];
