@@ -3,7 +3,7 @@
    Colours (skin, hair, top, trousers, shoes) are baked per person into the vertices, so every pedestrian can look different at no extra cost. ===== */
 const HUM = (() => {
   /* slots (what colour a vertex takes): sleeveLo is the forearm (a sleeve or bare skin), legLo the lower leg (trousers or shorts) */
-  const SLOT = {skin: 0, hair: 1, top: 2, bottom: 3, shoes: 4, dark: 5, sleeveLo: 6, legLo: 7};
+  const SLOT = {skin: 0, hair: 1, top: 2, bottom: 3, shoes: 4, dark: 5, sleeveLo: 6, legLo: 7, gold: 8, bag: 9};
   /* part ids */
   const P = {pelvis: 0, chest: 1, head: 2, uaL: 3, uaR: 4, faL: 5, faR: 6, thL: 7, thR: 8, shL: 9, shR: 10, ftL: 11, ftR: 12, N: 13};
   /* joints: offset from the parent's joint, rest pose */
@@ -36,6 +36,7 @@ const HUM = (() => {
     bA = new Uint8Array(NV),
     bB = new Uint8Array(NV),
     wA = new Float32Array(NV),
+    aoOf = new Float32Array(NV),
     lpA = new Float32Array(NV * 3),
     lpB = new Float32Array(NV * 3),
     gn = new Float32Array(NV * 3);
@@ -48,11 +49,12 @@ const HUM = (() => {
       JWR[i] = [p[0] + t[0], p[1] + t[1], p[2] + t[2]];
     }
     for (let i = 0; i < NV; i++) {
-      slotOf[i] = gmeta[i * 5];
-      grpOf[i] = gmeta[i * 5 + 1];
-      bA[i] = gmeta[i * 5 + 2];
-      bB[i] = gmeta[i * 5 + 3];
-      wA[i] = gmeta[i * 5 + 4] / 255;
+      slotOf[i] = gmeta[i * 6];
+      grpOf[i] = gmeta[i * 6 + 1];
+      bA[i] = gmeta[i * 6 + 2];
+      bB[i] = gmeta[i * 6 + 3];
+      wA[i] = gmeta[i * 6 + 4] / 255;
+      aoOf[i] = 0.5 + (0.5 * gmeta[i * 6 + 5]) / 255; /* baked ambient occlusion: creases and armpits are darker */
       for (let k = 0; k < 3; k++) {
         const c = gpos[i * 3 + k] / D.q;
         lpA[i * 3 + k] = c - JWR[bA[i]][k];
@@ -63,7 +65,7 @@ const HUM = (() => {
   })();
   /* ---------- poses ---------- */
   const newPose = () => ({
-    hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, elL: 0, elR: 0, abd: 0.07, lean: 0, drop: 0, headP: 0, bob: 0, lie: 0, twist: 0, roll: 0, torsoY: 0, pelvY: 0, headY: 0
+    hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, elL: 0, elR: 0, abd: 0.07, lean: 0, drop: 0, headP: 0, bob: 0, lie: 0, twist: 0, roll: 0, torsoY: 0, pelvY: 0, headY: 0, ankL: 0, ankR: 0, pRoll: 0, sway: 0
   });
   const lerp_ = (a, b, t) => a + (b - a) * t;
   const clamp_ = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -90,6 +92,12 @@ const HUM = (() => {
     po.bob = Math.cos(2 * ph) * (0.006 + 0.026 * run) - 0.004 * run;
     po.twist = s * 0.05 * (1 + run);
     po.pelvY = -s * (0.05 + 0.1 * run) * k;
+    /* feet roll: heel first when the leg comes forward, toes pushing off when it is behind; the hips drop and sway with each step */
+    const fr = a => (Math.max(0, a) ** 3) * 0.32 - (Math.max(0, -a) ** 2) * (0.35 + 0.35 * run);
+    po.ankL = fr(s) * k;
+    po.ankR = fr(-s) * k;
+    po.pRoll = -s * (0.03 + 0.03 * run) * k;
+    po.sway = -s * (0.012 + 0.012 * run) * k;
     po.torsoY = s * (0.09 + 0.17 * run) * k;
     po.abd = 0.07 + 0.04 * (1 - k);
   }
@@ -123,6 +131,11 @@ const HUM = (() => {
     po.shL += Math.sin(t * 1.9 + 1) * 0.03;
     po.shR += Math.sin(t * 1.9) * 0.03;
     po.headP += Math.sin(t * 0.7) * 0.02;
+    /* now and then glance to one side and shift the weight from foot to foot */
+    const g = Math.max(0, Math.sin(t * 0.27)) ** 2;
+    po.headY += Math.sin(t * 0.55) * 0.5 * g;
+    po.pRoll += Math.sin(t * 0.33) * 0.025;
+    po.sway += Math.sin(t * 0.33) * 0.012;
   }
   /* ---------- affine matrices (3x4, row major) ---------- */
   const mk = () => new Float64Array(12);
@@ -177,12 +190,12 @@ const HUM = (() => {
     ROOT[4] = 0; ROOT[5] = cl * sc; ROOT[6] = -sl * sc; ROOT[7] = it.y + (po.lie ? 0.13 * sc : 0);
     ROOT[8] = -sy * sc * w; ROOT[9] = cy * sl * sc; ROOT[10] = cy * cl * sc; ROOT[11] = it.z;
     /* pelvis */
-    local(LOC, 0, JT[P.pelvis][1] - po.drop + po.bob, 0, po.lean * 0.4, po.roll * 0.5, po.pelvY);
+    local(LOC, po.sway, JT[P.pelvis][1] - po.drop + po.bob, 0, po.lean * 0.4, po.roll * 0.5 + po.pRoll, po.pelvY);
     mul(W[P.pelvis], ROOT, LOC);
     /* chest: leans and twists */
-    local(LOC, 0, JT[P.chest][1], 0, po.lean * 0.6, po.twist + po.roll * 0.5, po.torsoY);
+    local(LOC, 0, JT[P.chest][1], 0, po.lean * 0.6, po.twist + po.roll * 0.5 - po.pRoll * 0.7, po.torsoY);
     mul(W[P.chest], W[P.pelvis], LOC);
-    local(LOC, 0, JT[P.head][1], 0, po.headP - po.lean * 0.7, -po.twist * 0.6 - po.roll * 0.6, po.headY - po.torsoY - po.pelvY);
+    local(LOC, 0, JT[P.head][1], 0, po.headP - po.lean * 0.7, -po.twist * 0.6 - po.roll * 0.6 + po.pRoll * 0.3, po.headY - po.torsoY * 0.8 - po.pelvY * 0.6);
     mul(W[P.head], W[P.chest], LOC);
     const arm = (u, f, side, sh, el) => {
       local(LOC, JT[u][0], JT[u][1], 0, sh, side * po.abd);
@@ -192,21 +205,21 @@ const HUM = (() => {
     };
     arm(P.uaL, P.faL, -1, po.shL, po.elL);
     arm(P.uaR, P.faR, 1, po.shR, po.elR);
-    const leg = (t, s, f, hip, knee, side) => {
+    const leg = (t, s, f, hip, knee, side, ank) => {
       local(LOC, JT[t][0], JT[t][1], 0, hip, side * 0.03);
       mul(W[t], W[P.pelvis], LOC);
       local(LOC, 0, JT[s][1], 0, -knee, 0);
       mul(W[s], W[t], LOC);
       /* hip and knee add up; the foot undoes them so it stays flat */
-      const a = -(hip - knee) + po.lean * 0.4;
+      const a = -(hip - knee) + po.lean * 0.4 + ank;
       local(LOC, 0, JT[f][1], 0, a, 0);
       mul(W[f], W[s], LOC);
     };
-    leg(P.thL, P.shL, P.ftL, po.hipL, po.kneeL, -1);
-    leg(P.thR, P.shR, P.ftR, po.hipR, po.kneeR, 1);
+    leg(P.thL, P.shL, P.ftL, po.hipL, po.kneeL, -1, po.ankL);
+    leg(P.thR, P.shR, P.ftR, po.hipR, po.kneeR, 1, po.ankR);
   }
   /* ---------- the batched, CPU-skinned dynamic mesh ---------- */
-  const MAXP = 34;
+  const MAXP = 24;
   const Q = 256; /* vertex units per metre: int16 reaches +-128 m around the batch origin */
   const B = {mesh: null, ab: null, s16: null, i8: null, u8: null, n: 0, ox: 0, oy: 0, oz: 0, uM: new Float32Array(16), ready: 0};
   function init() {
@@ -216,9 +229,8 @@ const HUM = (() => {
     B.s16 = new Int16Array(B.ab);
     B.i8 = new Int8Array(B.ab);
     B.u8 = new Uint8Array(B.ab);
-    const idx = new Uint16Array(NI * MAXP);
-    for (let k = 0; k < MAXP; k++) for (let i = 0; i < NI; i++) idx[k * NI + i] = GI[i] + k * NV;
-    B.mesh = {vb: mkBuf(gl.ARRAY_BUFFER, B.ab.byteLength, gl.DYNAMIC_DRAW), ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: 0, gf: 0};
+    B.ix = new Uint16Array(NI * MAXP);
+    B.mesh = {vb: mkBuf(gl.ARRAY_BUFFER, B.ab.byteLength, gl.DYNAMIC_DRAW), ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, B.ix.byteLength, gl.DYNAMIC_DRAW), n: 0, gf: 0};
     B.ready = 1;
     return 1;
   }
@@ -239,28 +251,57 @@ const HUM = (() => {
       pal,
       scale: 0.93 + r1 * 0.1,
       width: 0.9 + r2 * 0.22,
-      st: {hair: f(r1, 97) < 0.12 ? 0 : f(r1, 389) < 0.4 ? 2 : 1, cap: f(r2, 211) < 0.16 ? 1 : 0, shorts: f(r2, 811) < 0.2 ? 1 : 0, sleeves: f(r1, 1699) < 0.55 ? 1 : 0}
+      st: {
+        hair: f(r1, 97) < 0.1 ? 0 : (h => (h < 0.3 ? 2 : h < 0.42 ? 3 : h < 0.52 ? 4 : 1))(f(r1, 389)),
+        cap: f(r2, 211) < 0.14 ? 1 : 0,
+        shorts: f(r2, 811) < 0.2 ? 1 : 0,
+        sleeves: f(r1, 1699) < 0.55 ? 1 : 0,
+        jacket: f(r2, 3011) < 0.3 ? 1 : 0,
+        hood: f(r1, 4421) < 0.16 ? 1 : 0,
+        pack: f(r2, 5413) < 0.14 ? 1 : 0,
+        glasses: f(r1, 6101) < 0.2 ? 1 : 0,
+        beard: f(r2, 7211) < 0.16 ? 1 : 0,
+        jcol: TOPS[Math.floor(f(r1, 8191) * TOPS.length)]
+      }
     };
   }
-  /* write one person into the batch buffer: smooth skinning of every vertex by its two bones */
-  const HIDE = [0, 1.53, 0];
-  const DEFST = {hair: 1, cap: 0, shorts: 0, sleeves: 1};
-  function put(it, k) {
+  /* which optional pieces a person wears: group id -> shown? (0 = the body, always) */
+  function shown(g, st) {
+    switch (g) {
+      case 0: return 1;
+      case 1: return (st.hair === 1 || st.hair === 2 || st.hair === 4) && !st.cap;
+      case 2: return st.hair === 2;
+      case 3: case 4: return st.cap;
+      case 5: return st.jacket;
+      case 6: return st.hood;
+      case 7: return st.pack;
+      case 8: return st.glasses;
+      case 9: return st.beard;
+      case 10: return st.sleeves;
+      case 11: return !st.shorts;
+      case 12: return st.hair === 4 && !st.cap;
+      case 13: return st.hair === 3 && !st.cap;
+    }
+    return 0;
+  }
+  const DEFST = {hair: 1, cap: 0, shorts: 0, sleeves: 1, jacket: 0, hood: 0, pack: 0, glasses: 0, beard: 0};
+  const triGrp = new Uint8Array(NI / 3);
+  for (let t = 0; t < NI / 3; t++) triGrp[t] = grpOf[GI[t * 3]];
+  const vis = new Uint8Array(14);
+  /* write one person into the batch buffer: smooth skinning of every vertex by its two bones; returns how many index entries were written */
+  function put(it, k, ix, ixn) {
     skeleton(it);
     const s16 = B.s16,
       i8 = B.i8,
       u8 = B.u8,
       pal = it.pal,
       st = it.st || DEFST;
-    /* per-slot colours for this person */
-    const col = [pal[0], pal[1], pal[2], pal[3], pal[4], pal[5], st.sleeves ? pal[2] : pal[0], st.shorts ? pal[0] : pal[3]];
+    for (let g = 0; g < 14; g++) vis[g] = shown(g, st) ? 1 : 0;
+    const jc = st.jacket && st.jcol ? st.jcol : pal[2];
+    const col = [pal[0], pal[1], jc, pal[3], pal[4], pal[5], st.sleeves ? jc : pal[0], st.shorts ? pal[0] : pal[3], [214, 178, 84], pal[3]];
     const base = k * NV;
     for (let i = 0; i < NV; i++) {
-      const g = grpOf[i];
-      let hide = 0;
-      if (g === 1) hide = st.hair !== 1 || st.cap;
-      else if (g === 2) hide = st.hair !== 2;
-      else if (g >= 3) hide = !st.cap;
+      const hide = !vis[grpOf[i]];
       const ma = W[bA[i]],
         mb = W[bB[i]],
         w = wA[i],
@@ -289,12 +330,22 @@ const HUM = (() => {
       i8[b + 9] = Math.round(ny * l);
       i8[b + 10] = Math.round(nz * l);
       i8[b + 11] = CGM.rubber;
-      const c = col[slotOf[i]];
-      u8[b + 12] = c[0];
-      u8[b + 13] = c[1];
-      u8[b + 14] = c[2];
+      const c = col[slotOf[i]],
+        ao = aoOf[i];
+      u8[b + 12] = c[0] * ao;
+      u8[b + 13] = c[1] * ao;
+      u8[b + 14] = c[2] * ao;
       u8[b + 15] = 255;
     }
+    /* only the triangles of the pieces this person wears go to the card */
+    let n = ixn;
+    for (let t = 0, T = NI / 3; t < T; t++)
+      if (vis[triGrp[t]]) {
+        ix[n++] = GI[t * 3] + base;
+        ix[n++] = GI[t * 3 + 1] + base;
+        ix[n++] = GI[t * 3 + 2] + base;
+      }
+    return n;
   }
   /* draw a list of people: [{x,y,z,yaw,scale,width,pal,pose}], at most MAXP; everything uses the current camera as the origin */
   function draw(items) {
@@ -305,7 +356,8 @@ const HUM = (() => {
     B.oy = Math.round(R.cy / 16) * 16;
     B.oz = Math.round(R.cz / 16) * 16;
     const n = Math.min(MAXP, items.length);
-    for (let k = 0; k < n; k++) put(items[k], k);
+    let ixn = 0;
+    for (let k = 0; k < n; k++) ixn = put(items[k], k, B.ix, ixn);
     gl.useProgram(e.p);
     setEnvU(e);
     gl.uniformMatrix4fv(e.u.uVP, false, R.VP);
@@ -323,8 +375,10 @@ const HUM = (() => {
     gl.uniform1f(e.u.uZc, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, B.mesh.vb);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, B.ab, 0, n * NV * 16);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.mesh.ib);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, B.ix, 0, ixn);
     M4.trs(B.uM, B.ox, B.oy, B.oz, 0, 0, 0, 1 / Q, 1 / Q, 1 / Q);
-    drawCarMesh(B.mesh, B.uM, n * NI, 0);
+    drawCarMesh(B.mesh, B.uM, ixn, 0);
     return n;
   }
   return {P, SLOT, NV, NI, MAXP, newPose, gait, crouch, air, idle, look, draw, lerp: lerp_, clamp: clamp_, skeleton, SKIN, HAIR, TOPS, BOTT, SHOE};

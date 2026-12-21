@@ -591,7 +591,7 @@ const GTA = (() => {
     const tp = HUM.newPose();
     HUM.gait(tp, sp, FOOT.ph);
     const f = HUM.clamp(sp / 0.9, 0, 1);
-    for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist', 'torsoY', 'pelvY']) tp[q] *= f;
+    for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist', 'torsoY', 'pelvY', 'ankL', 'ankR', 'pRoll', 'sway']) tp[q] *= f;
     /* lean into turns: the body tips toward the inside of the corner, more the faster you go */
     const yr = FOOT._py === undefined ? 0 : angd_(FOOT.yaw, FOOT._py) / Math.max(dt, 1e-4);
     FOOT._py = FOOT.yaw;
@@ -756,7 +756,7 @@ const GTA = (() => {
       }
     }
   };
-  const HERO = {st: {hair: 1, cap: 0, shorts: 0, sleeves: 0}, pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
+  const HERO = {st: {hair: 1, cap: 0, shorts: 0, sleeves: 1, jacket: 1, jcol: [196, 40, 36], hood: 0, pack: 0, glasses: 0, beard: 0}, pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
   /* third-person camera: over the shoulder, never inside a wall */
   const _cam = camStep;
   camStep = function (t, e) {
