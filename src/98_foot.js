@@ -204,6 +204,7 @@ const GTA = (() => {
   function attack() {
     if (!FOOT.on || FOOT.punchT > 0 || busy() || FOOT.jack) return;
     FOOT.punchT = 0.3;
+    HUM.shot(FOOT.pose, 'Punch', 2.6);
     const fx = SIN(FOOT.yaw),
       fz = -COS(FOOT.yaw);
     danger(FOOT.x, FOOT.z, 14, 'fight');
@@ -384,25 +385,12 @@ const GTA = (() => {
             say('RUN OVER', 1.2);
           }
         }
-        /* pose */
-        const po = p.pose;
-        const sp = p.sp;
-        const cyc = HUM.lerp(1.4, 4.2, HUM.clamp((sp - 1) / 5.5, 0, 1));
-        p.ph += ((Math.PI * 2 * sp) / cyc) * dt;
-        Object.assign(po, HUM.newPose());
-        HUM.gait(po, sp, p.ph);
-        const f = HUM.clamp(sp / 0.9, 0, 1);
-        for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist']) po[q] *= f;
-        HUM.idle(po, p.t + k);
-        if (p.st == 'idle') {
-          po.shR = -1.6; /* a hand to the ear: on the phone */
-          po.elR = 2.1;
-          po.headP += 0.15;
-        }
-        if (p.st == 'flee') {
-          po.shL = -1.0 * Math.sin(p.ph);
-          po.elL = 1.4;
-        }
+        /* pose: idle, walk and run clips blended by speed; the feet are paced by the speed so they do not slide */
+        const sp = p.sp,
+          wk = HUM.clamp(sp / 0.9, 0, 1),
+          rn = HUM.clamp((sp - 1.7) / 1.6, 0, 1);
+        HUM.drive(p.pose, dt, {Idle: 1 - wk, Walk: wk * (1 - rn), Run: wk * rn}, sp);
+        p.dead = 0;
         p.lie = 0;
       } else if (p.st == 'dead' || p.st == 'down') {
         /* falls over, slides, and the limbs go loose; then lies there for a while */
@@ -418,19 +406,11 @@ const GTA = (() => {
           p.vy = 0;
         }
         p.lie = Math.min(Math.PI / 2, p.lie + dt * 5.5);
-        const po = p.pose,
-          k2 = Math.min(1, p.t * 5);
-        Object.assign(po, HUM.newPose());
-        po.hipL = p.flail[0] * 0.7 * k2;
-        po.hipR = p.flail[1] * 0.7 * k2;
-        po.kneeL = Math.abs(p.flail[0]) * 0.8 * k2;
-        po.kneeR = Math.abs(p.flail[1]) * 0.8 * k2;
-        po.shL = -1.2 * k2 + p.flail[2] * 0.6;
-        po.shR = -1.0 * k2 + p.flail[3] * 0.6;
-        po.elL = 0.6;
-        po.elR = 0.6;
-        po.abd = 0.5 * k2;
-        po.lie = p.lie;
+        if (!p.dead) {
+          p.dead = 1;
+          HUM.shot(p.pose, 'Death', 1.25, true);
+        }
+        HUM.drive(p.pose, dt, {}, 0);
         if (p.t > 25) p.st = 'gone';
       }
       if (p.st == 'gone') GT.peds.splice(k, 1);
@@ -521,6 +501,7 @@ const GTA = (() => {
     FOOT.jumpBuf -= dt;
     if (FOOT.jumpBuf > 0 && FOOT.gr && !FOOT.jack) {
       FOOT.vy = 6.3;
+      HUM.shot(FOOT.pose, FOOT.sp > 2.5 ? 'RunningJump' : 'Jump', FOOT.sp > 2.5 ? 1.5 : 1.8);
       FOOT.gr = 0;
       FOOT.jumpBuf = 0;
       FOOT.crouchOn = 0;
@@ -582,42 +563,15 @@ const GTA = (() => {
     } else FOOT.gr = 0;
     if (FOOT.landT > 0) FOOT.landT -= dt;
     if (FOOT.punchT > 0) FOOT.punchT -= dt;
-    /* the pose */
+    /* the pose: idle, walk and run clips blended by speed, a squash for crouching, and one-shot clips for jumping and punching */
     const po = FOOT.pose,
       sp = FOOT.sp;
-    const cyc = HUM.lerp(1.4, 4.2, HUM.clamp((sp - 1) / 5.5, 0, 1));
-    FOOT.ph += ((Math.PI * 2 * sp) / cyc) * dt;
-    /* the target pose is built fresh each frame, then the shown pose eases toward it so starts, stops, crouches and landings blend instead of snapping */
-    const tp = HUM.newPose();
-    HUM.gait(tp, sp, FOOT.ph);
-    const f = HUM.clamp(sp / 0.9, 0, 1);
-    for (const q of ['hipL', 'hipR', 'kneeL', 'kneeR', 'shL', 'shR', 'elL', 'elR', 'lean', 'twist', 'torsoY', 'pelvY', 'ankL', 'ankR', 'pRoll', 'sway']) tp[q] *= f;
-    /* lean into turns: the body tips toward the inside of the corner, more the faster you go */
-    const yr = FOOT._py === undefined ? 0 : angd_(FOOT.yaw, FOOT._py) / Math.max(dt, 1e-4);
-    FOOT._py = FOOT.yaw;
-    FOOT._yr = (FOOT._yr || 0) + (yr - (FOOT._yr || 0)) * Math.min(1, dt * 8);
-    tp.roll = HUM.clamp(-FOOT._yr * sp * 0.018, -0.16, 0.16);
-    HUM.idle(tp, FOOT.t);
-    if (FOOT.crouch > 0.01) HUM.crouch(tp, FOOT.crouch);
-    if (!FOOT.gr) HUM.air(tp, HUM.clamp(Math.abs(FOOT.vy) < 5 ? 1 : 0.7, 0, 1), FOOT.vy > 0);
-    if (FOOT.landT > 0) HUM.crouch(tp, 0.6 * (FOOT.landT / 0.18));
-    if (FOOT.punchT > 0) {
-      const e = Math.sin((1 - FOOT.punchT / 0.3) * Math.PI);
-      tp.shR = 1.55 * e;
-      tp.elR = 0.15;
-      tp.shL = -0.5 * e;
-      tp.elL = 1.2;
-      tp.twist += 0.5 * e;
+    {
+      const wk = HUM.clamp(sp / 0.9, 0, 1),
+        rn = HUM.clamp((sp - 1.7) / 1.6, 0, 1);
+      HUM.drive(po, dt, {Idle: 1 - wk, Walk: wk * (1 - rn), Run: wk * rn}, sp * (FOOT.crouch > 0.5 ? 1.3 : 1));
+      po.drop += (Math.max(FOOT.crouch, FOOT.landT > 0 ? 0.5 : 0) - po.drop) * Math.min(1, dt * 14);
     }
-    if (FOOT.jack) {
-      const e = Math.min(1, FOOT.jack.t / 0.3);
-      tp.shR = 1.25 * e;
-      tp.elR = 0.5;
-      tp.lean += 0.15 * e;
-    }
-    /* ease the shown pose toward the target: fast enough to stay snappy, slow enough that nothing pops */
-    const ek = Math.min(1, dt * (FOOT.punchT > 0 || FOOT.jack ? 40 : 28));
-    for (const q in tp) po[q] += (tp[q] - po[q]) * ek;
     /* mirror onto the car record so police, traffic and the map see you where you stand */
     C.px = C.x;
     C.py = C.y;
@@ -735,7 +689,7 @@ const GTA = (() => {
     try {
       const items = [],
         a = R.alpha;
-      if (FOOT.on) items.push({x: FOOT.x, y: FOOT.y, z: FOOT.z, yaw: FOOT.yaw, scale: 0.97, width: 1, pal: HERO.pal, st: HERO.st, pose: FOOT.pose});
+      if (FOOT.on) items.push({x: FOOT.x, y: FOOT.y, z: FOOT.z, yaw: FOOT.yaw, scale: 1, width: 1, model: HUM.byKey.hero, pal: HERO.pal, jcol: HERO.jcol, pose: FOOT.pose});
       /* only people that are in view and near, nearest first, at most 14 (phone triangle budget: each person is about 2.3k triangles) */
       const vis = [];
       for (const p of GT.peds) {
@@ -746,7 +700,7 @@ const GTA = (() => {
       vis.sort((u, v) => u[0] - v[0]);
       for (const [, p] of vis) {
         if (items.length >= 15 || items.length >= HUM.MAXP) break;
-        items.push({x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.L.scale, width: p.L.width, pal: p.L.pal, st: p.L.st, pose: p.pose});
+        items.push({x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.L.scale, width: p.L.width, model: p.L.model, pal: p.L.pal, jcol: p.L.jcol, pose: p.pose});
       }
       HUM.draw(items);
     } catch (e) {
@@ -756,7 +710,7 @@ const GTA = (() => {
       }
     }
   };
-  const HERO = {st: {hair: 1, cap: 0, shorts: 0, sleeves: 1, jacket: 1, jcol: [196, 40, 36], hood: 0, pack: 0, glasses: 0, beard: 0}, pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
+  const HERO = {jcol: [196, 40, 36], pal: [HUM.SKIN[1], HUM.HAIR[1], [196, 40, 36], [38, 44, 62], [24, 24, 28], [18, 18, 22]]};
   /* third-person camera: over the shoulder, never inside a wall */
   const _cam = camStep;
   camStep = function (t, e) {
